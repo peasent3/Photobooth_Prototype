@@ -2,6 +2,7 @@ import os
 import win32print
 import win32ui
 import win32con
+import win32gui
 from PIL import Image, ImageWin
 
 
@@ -51,7 +52,8 @@ def list_printers():
 # CHECK PRINTER
 # ============================================================
 
-def printer_exists():
+def printer_exists(printer_name=None):
+    printer_name = printer_name or PRINTER_NAME
     printers = win32print.EnumPrinters(
         win32print.PRINTER_ENUM_LOCAL |
         win32print.PRINTER_ENUM_CONNECTIONS
@@ -59,14 +61,15 @@ def printer_exists():
 
     printer_names = [printer[2] for printer in printers]
 
-    return PRINTER_NAME in printer_names
+    return printer_name in printer_names
 
 
 # ============================================================
 # PRINT IMAGE
 # ============================================================
 
-def print_file(image_path):
+def print_file(image_path, printer_name=None):
+    printer_name = printer_name or PRINTER_NAME
 
     image_path = os.path.abspath(str(image_path))
 
@@ -76,7 +79,7 @@ def print_file(image_path):
     print("===================================")
     print()
 
-    print(f"Printer: {PRINTER_NAME}")
+    print(f"Printer: {printer_name}")
     print(f"Image:   {image_path}")
 
     # --------------------------------------------------------
@@ -92,9 +95,9 @@ def print_file(image_path):
     # Check printer
     # --------------------------------------------------------
 
-    if not printer_exists():
+    if not printer_exists(printer_name):
         raise RuntimeError(
-            f"Printer '{PRINTER_NAME}' was not found."
+            f"Printer '{printer_name}' was not found."
         )
 
     # --------------------------------------------------------
@@ -113,7 +116,8 @@ def print_file(image_path):
     # Open printer
     # --------------------------------------------------------
 
-    printer_handle = win32print.OpenPrinter(PRINTER_NAME)
+    printer_handle = win32print.OpenPrinter(printer_name)
+    dc = None
 
     try:
 
@@ -129,19 +133,10 @@ def print_file(image_path):
         devmode = printer_info["pDevMode"]
 
         # ----------------------------------------------------
-        # FORCE LANDSCAPE
-        # ----------------------------------------------------
-
-        devmode.Orientation = 2
-        devmode.Fields |= win32con.DM_ORIENTATION
-
-        # ----------------------------------------------------
-        # Create printer DC
-        # ----------------------------------------------------
-
-        dc = win32ui.CreateDC()
-
-        dc.CreatePrinterDC(PRINTER_NAME)
+        # Apply this queue's saved DEVMODE, including its DNP cutter profile.
+        dc = win32ui.CreateDCFromHandle(
+            win32gui.CreateDC("WINSPOOL", printer_name, devmode)
+        )
 
         # ----------------------------------------------------
         # Get printer dimensions
@@ -192,7 +187,7 @@ def print_file(image_path):
         # Determine orientation
         # ----------------------------------------------------
 
-        if printable_width < printable_height:
+        if (image.width > image.height) != (printable_width > printable_height):
 
             print("Printer reports PORTRAIT.")
             print("Rotating image 90 degrees.")
@@ -300,10 +295,9 @@ def print_file(image_path):
         print("Print job sent successfully.")
         print()
 
-        dc.DeleteDC()
-
     finally:
-
+        if dc is not None:
+            dc.DeleteDC()
         win32print.ClosePrinter(printer_handle)
 
 

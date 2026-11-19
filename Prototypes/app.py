@@ -43,6 +43,9 @@ session_active = False
 session_photos = []
 
 latest_collage = None
+session_layout = "4x6"
+session_qr_enabled = True
+latest_layout = "4x6"
 
 # Contains information returned by cloud_storage.py
 # after a successful upload.
@@ -351,6 +354,10 @@ def load_saved_settings():
 load_design_layout()
 
 load_saved_settings()
+
+# Layout previews and the independent strip design studio.
+from layout_routes import layouts
+app.register_blueprint(layouts)
 
 
 # ============================================================
@@ -1544,6 +1551,16 @@ def liveview():
     methods=["POST"]
 )
 def start_session():
+    global session_layout, session_qr_enabled, latest_collage
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict) or data.get("layout", "4x6") not in ("4x6", "2x6"):
+        return jsonify(success=False, message="Choose a valid layout."), 400
+    qr_enabled = data.get("qr_enabled", True)
+    if not isinstance(qr_enabled, bool):
+        return jsonify(success=False, message="QR sharing must be true or false."), 400
+    session_qr_enabled = qr_enabled
+    session_layout = data.get("layout", "4x6")
+    latest_collage = None
 
     global session_active
     global session_photos
@@ -1643,7 +1660,7 @@ def take_photo():
 )
 def make_collage_route():
 
-    global latest_collage
+    global latest_collage, latest_layout
     global latest_cloud_session
     global session_active
 
@@ -1668,184 +1685,30 @@ def make_collage_route():
         # CREATE LOCAL COLLAGE
         # ----------------------------------------------------
 
-        collage_path = (
-            make_collage(
-                session_photos
-            )
-        )
-
-        latest_collage = Path(
-            collage_path
-        )
-
+        photos = list(session_photos)
+        layout = session_layout
+        qr_enabled = session_qr_enabled
+        latest_collage = Path(make_collage(photos, layout=layout))
+        latest_layout = layout
         session_active = False
-
-        print()
-        print(
-            "=========================================="
-        )
-
-        print(
-            "LOCAL COLLAGE CREATED"
-        )
-
-        print(
-            "=========================================="
-        )
-
-        print(
-            latest_collage
-        )
-
-        # ----------------------------------------------------
-        # CLOUD UPLOAD
-        #
-        # Cloud failure intentionally does NOT make
-        # collage creation fail.
-        #
-        # Guests can still preview and print locally.
-        # ----------------------------------------------------
-
         latest_cloud_session = None
-
-        cloud_error = None
-
-        try:
-
-            print()
-            print(
-                "Uploading PhotoBean session "
-                "to cloud..."
-            )
-
-            # IMPORTANT:
-            #
-            # We use session_photos directly.
-            #
-            # We do NOT search C:\Photobooth\Photos
-            # for recent files.
-            #
-            # This guarantees Photo 1/2/3 are the
-            # exact files captured in this session.
-
-            latest_cloud_session = (
-                upload_session(
-                    photo_paths=list(
-                        session_photos
-                    ),
-                    collage_path=(
-                        latest_collage
-                    )
-                )
-            )
-
-            print()
-            print(
-                "PhotoBean digital gallery ready:"
-            )
-
-            print(
-                latest_cloud_session[
-                    "gallery_url"
-                ]
-            )
-
-        except Exception as error:
-
-            cloud_error = str(
-                error
-            )
-
-            print()
-            print(
-                "=========================================="
-            )
-
-            print(
-                "CLOUD GALLERY WARNING"
-            )
-
-            print(
-                "=========================================="
-            )
-
-            print(
-                "The collage was created "
-                "successfully."
-            )
-
-            print(
-                "The digital gallery could "
-                "not be uploaded."
-            )
-
-            print(
-                cloud_error
-            )
-
-            print(
-                "Local preview and printing "
-                "will continue normally."
-            )
-
-        # ----------------------------------------------------
-        # RESPONSE TO MAIN.JS
-        # ----------------------------------------------------
-
-        response_data = {
-
-            "success":
-                True,
-
-            "path":
-                str(
-                    latest_collage
-                ),
-
-            "cloud_available":
-                (
-                    latest_cloud_session
-                    is not None
-                )
+        result = {
+            "success": True,
+            "layout": layout,
+            "path": str(latest_collage),
+            "qr_enabled": qr_enabled,
+            "cloud_available": False,
         }
-
-        # ----------------------------------------------------
-        # CLOUD SUCCESS
-        # ----------------------------------------------------
-
-        if latest_cloud_session:
-
-            response_data[
-                "session_id"
-            ] = (
-                latest_cloud_session[
-                    "session_id"
-                ]
-            )
-
-            response_data[
-                "gallery_url"
-            ] = (
-                latest_cloud_session[
-                    "gallery_url"
-                ]
-            )
-
-        # ----------------------------------------------------
-        # CLOUD FAILURE
-        # ----------------------------------------------------
-
-        elif cloud_error:
-
-            response_data[
-                "cloud_error"
-            ] = (
-                cloud_error
-            )
-
-        return jsonify(
-            response_data
-        )
+        if qr_enabled:
+            try:
+                gallery = upload_session(photo_paths=photos, collage_path=latest_collage)
+                result.update(session_id=gallery["session_id"], gallery_url=gallery["gallery_url"],
+                              cloud_available=True)
+                latest_cloud_session = gallery
+            except Exception as error:
+                app.logger.warning("Gallery upload failed: %s", error)
+                result["cloud_error"] = str(error)
+        return jsonify(result)
 
     except Exception as error:
 
@@ -2064,8 +1927,15 @@ def print_collage():
             f"{latest_collage}"
         )
 
+        from layout_routes import printer_settings
+        from strip_layout import PRINT_FILE
+        configured = printer_settings()
+        printer_name = configured[latest_layout]
+        if not printer_name:
+            raise RuntimeError("Choose a printer queue for this layout in the Strip Design Studio. For strips, use a DNP queue with 2-inch cutting enabled.")
         print_file(
-            latest_collage
+            PRINT_FILE if latest_layout == "2x6" else latest_collage,
+            printer_name=printer_name
         )
 
         return jsonify({

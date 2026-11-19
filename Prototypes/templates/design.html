@@ -346,6 +346,25 @@
                 border-bottom: 1px solid #2b3039;
             }
         }
+
+        .workspace[hidden], #stripStudio[hidden] { display: none; }
+        .design-layout-switch { display: flex; gap: 14px; align-items: center; padding: 18px 28px; border-bottom: 1px solid #363c47; flex-wrap: wrap; background: #12171e; }
+        .design-layout-switch button { display: flex; align-items: center; gap: 14px; min-width: 240px; padding: 12px 18px; border: 2px solid #454e5b; background: #202936; text-align: left; }
+        .design-layout-switch button[aria-selected="true"] { border-color: #edb675; background: #353029; }
+        .design-layout-switch button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+        .design-layout-switch img { width: 60px; height: 55px; object-fit: contain; }
+        .design-layout-switch strong { display: block; font-size: 17px; }
+        .design-layout-switch small { display: block; margin-top: 5px; color: #b9c5d4; font-size: 12px; }
+        .design-layout-switch p { color: #b9c5d4; max-width: 310px; font-size: 13px; line-height: 1.5; }
+        @media(max-width: 620px) {
+            header { flex-wrap: wrap; padding: 16px; }
+            header h1 { font-size: 21px; }
+            .design-layout-switch { padding: 14px 16px; gap: 10px; }
+            .design-layout-switch button { min-width: 0; flex: 1; padding: 10px; gap: 8px; }
+            .design-layout-switch img { width: 30px; height: 45px; }
+            .design-layout-switch strong { font-size: 15px; }
+            .design-layout-switch p { margin: 0; max-width: none; }
+        }
     </style>
 </head>
 
@@ -357,7 +376,16 @@
     </a>
 </header>
 
-<div class="workspace">
+<nav class="design-layout-switch" role="tablist" aria-label="Design layout">
+    <button id="collageLayoutTab" type="button" role="tab" aria-selected="true" aria-controls="collageStudio" onclick="selectDesignLayout('4x6')">
+        <img src="/layout-preview/4x6" alt="" aria-hidden="true"><span><strong>4×6 Collage</strong><small>Three photos + design panel</small></span>
+    </button>
+    <button id="stripLayoutTab" type="button" role="tab" aria-selected="false" aria-controls="stripStudio" tabindex="-1" onclick="selectDesignLayout('2x6')">
+        <img src="/layout-preview/2x6" alt="" aria-hidden="true"><span><strong>2×6 Photo Strip</strong><small>Three photos + custom footer</small></span>
+    </button>
+    <p>Each layout has its own saved design. Switch tabs to edit either one.</p>
+</nav>
+<div class="workspace" id="collageStudio" role="tabpanel" aria-labelledby="collageLayoutTab">
     <aside class="sidebar">
 
         <div class="section">
@@ -663,6 +691,8 @@
         </div>
     </main>
 </div>
+
+{% include 'strip_studio_panel.html' %}
 
 <script>
     let designElements = [];
@@ -1814,6 +1844,33 @@
 
     setFixedLayout();
     loadDesign();
+</script>
+
+<script>
+function selectDesignLayout(layout, focusTab=false) {
+    const strip = layout === "2x6";
+    document.getElementById("collageStudio").hidden = strip;
+    document.getElementById("stripStudio").hidden = !strip;
+    for (const [id, selected] of [["collageLayoutTab", !strip], ["stripLayoutTab", strip]]) {
+        const tab = document.getElementById(id);
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        if (selected && focusTab) tab.focus();
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set("layout", strip ? "2x6" : "4x6");
+    history.replaceState(null, "", url);
+    // Retain drafts in both panels and recalculate the collage text after showing it.
+    if (!strip) requestAnimationFrame(updateTextPreview);
+}
+document.querySelector(".design-layout-switch").addEventListener("keydown", event => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const currentStrip = document.getElementById("stripLayoutTab").getAttribute("aria-selected") === "true";
+    const next = event.key === "Home" ? "4x6" : event.key === "End" ? "2x6" : currentStrip ? "4x6" : "2x6";
+    selectDesignLayout(next, true);
+});
+selectDesignLayout(new URLSearchParams(window.location.search).get("layout") === "2x6" ? "2x6" : "4x6");
 </script>
 </body>
 </html>

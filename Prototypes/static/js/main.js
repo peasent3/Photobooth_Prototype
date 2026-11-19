@@ -57,8 +57,6 @@ let retakeButton;
 
 let menuButton;
 
-let photoBean;
-
 let beanSpeech;
 
 let digitalGalleryPanel;
@@ -195,41 +193,9 @@ function setBoothPhase(
    PHOTO BEAN STATE
 ============================================================ */
 
-function setBeanState(
-    state,
-    message
-) {
-
-    if (!photoBean) {
-        return;
-    }
-
-
-    photoBean.className =
-        "photo-bean-host";
-
-
-    if (state) {
-
-        photoBean.classList.add(
-            state
-        );
-
-    }
-
-
-    if (
-        message
-        && beanSpeech
-    ) {
-
-        beanSpeech.textContent =
-            message;
-
-    }
-
+function setBeanMessage(message) {
+    if (beanSpeech) beanSpeech.textContent = message;
 }
-
 
 /* ============================================================
    RESET PHOTO BEAN
@@ -237,13 +203,7 @@ function setBeanState(
 
 function resetBean() {
 
-    setBeanState(
-
-        cameraConnected
-            ? "ready"
-            : "",
-
-        cameraConnected
+    setBeanMessage(cameraConnected
             ? "Ready when you are! Press Start Photo Session."
             : "Connect the camera and I'll get us ready!"
 
@@ -260,11 +220,7 @@ function showBeanError(
     message
 ) {
 
-    setBeanState(
-
-        "error",
-
-        message
+    setBeanMessage(message
         || "Something went wrong."
 
     );
@@ -385,9 +341,7 @@ async function connectCamera() {
     );
 
 
-    setBeanState(
-        "processing",
-        "Connecting to the camera..."
+    setBeanMessage("Connecting to the camera..."
     );
 
 
@@ -451,9 +405,7 @@ async function connectCamera() {
         );
 
 
-        setBeanState(
-            "celebrate",
-            "Camera connected! Let's take some photos!"
+        setBeanMessage("Camera connected! Let's take some photos!"
         );
 
 
@@ -580,9 +532,7 @@ async function disconnectCamera() {
         );
 
 
-        setBeanState(
-            "",
-            "Camera disconnected. I'll wait here!"
+        setBeanMessage("Camera disconnected. I'll wait here!"
         );
 
     }
@@ -607,6 +557,53 @@ async function disconnectCamera() {
 /* ============================================================
    START PHOTO SESSION
 ============================================================ */
+
+let selectedLayout = "4x6";
+let completedLayout = "4x6";
+let layoutReturnFocus = null;
+
+function chooseLayout(layout) {
+    selectedLayout = layout;
+    $("selectedLayoutLabel").textContent = layout === "2x6" ? "2×6 Photo Strip" : "4×6 Collage";
+    document.querySelectorAll(".layout-card").forEach(card => {
+        const selected = card.dataset.layout === layout;
+        card.classList.toggle("selected", selected);
+        card.setAttribute("aria-pressed", String(selected));
+    });
+    $("confirmLayoutButton").textContent = `Start ${layout === "2x6" ? "2×6" : "4×6"} Session`;
+}
+
+function openLayoutChooser() {
+    if (automationRunning) return;
+    layoutReturnFocus = document.activeElement;
+    document.querySelectorAll(".layout-card img").forEach(img => {
+        img.src = `/layout-preview/${img.closest(".layout-card").dataset.layout}?t=${Date.now()}`;
+    });
+    $("layoutChooser").hidden = false;
+    document.querySelector(".layout-card.selected").focus();
+}
+
+function closeLayoutChooser() {
+    $("layoutChooser").hidden = true;
+    if (layoutReturnFocus) layoutReturnFocus.focus();
+}
+
+function beginSelectedLayout() {
+    closeLayoutChooser();
+    startSession();
+}
+
+document.addEventListener("keydown", event => {
+    const dialog = $("layoutChooser");
+    if (!dialog || dialog.hidden) return;
+    if (event.key === "Escape") closeLayoutChooser();
+    if (event.key === "Tab") {
+        const buttons = Array.from(dialog.querySelectorAll("button"));
+        const first = buttons[0], last = buttons[buttons.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+});
 
 async function startSession() {
 
@@ -679,7 +676,9 @@ async function startSession() {
             await fetch(
                 "/start-session",
                 {
-                    method: "POST"
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({layout: selectedLayout, qr_enabled: $("qrEnabled").checked})
                 }
             );
 
@@ -711,9 +710,7 @@ async function startSession() {
         );
 
 
-        setBeanState(
-            "countdown",
-            "Three photos! Get ready!"
+        setBeanMessage("Three photos! Get ready!"
         );
 
 
@@ -740,11 +737,7 @@ async function startSession() {
                 );
 
 
-                setBeanState(
-
-                    "ready",
-
-                    number === 1
+                setBeanMessage(number === 1
                         ? "Nice! Try another pose!"
                         : "Great! One last photo!"
 
@@ -774,9 +767,7 @@ async function startSession() {
         );
 
 
-        setBeanState(
-            "processing",
-            "Great shots! I'm making your collage..."
+        setBeanMessage("Great shots! I'm making your collage..."
         );
 
 
@@ -872,9 +863,7 @@ async function captureAutomaticPhoto(
     );
 
 
-    setBeanState(
-        "countdown",
-        `Photo ${number} - get ready!`
+    setBeanMessage(`Photo ${number} - get ready!`
     );
 
 
@@ -912,9 +901,7 @@ async function captureAutomaticPhoto(
         triggerFlash();
 
 
-        setBeanState(
-            "capture",
-            "Got it! 📸"
+        setBeanMessage("Got it! 📸"
         );
 
 
@@ -1337,6 +1324,9 @@ async function createCollageAutomatically() {
     }
 
 
+    completedLayout = data.layout || selectedLayout;
+    printButton.textContent = completedLayout === "2x6" ? "🖨️ Print 2 Strips" : "🖨️ Print Collage";
+    document.querySelector(".collage-title").textContent = completedLayout === "2x6" ? "Your Photo Strip" : "Your Photo Booth Collage";
     setBoothPhase(
         "complete"
     );
@@ -1353,9 +1343,7 @@ async function createCollageAutomatically() {
     );
 
 
-    setBeanState(
-        "celebrate",
-        "Your collage is ready! ✨"
+    setBeanMessage("Your collage is ready! ✨"
     );
 
 
@@ -1382,7 +1370,9 @@ async function createCollageAutomatically() {
         session_id
     */
 
-    if (
+    if (data.qr_enabled === false) {
+        clearDigitalGallery();
+    } else if (
         data.cloud_available
         && data.gallery_url
     ) {
@@ -1521,9 +1511,7 @@ async function retakeSession() {
     updatePhotoCount();
 
 
-    setBeanState(
-        "ready",
-        "Let's try that again!"
+    setBeanMessage("Let's try that again!"
     );
 
 
@@ -1616,9 +1604,7 @@ async function printCollage() {
     );
 
 
-    setBeanState(
-        "processing",
-        "Printing your collage..."
+    setBeanMessage("Printing your collage..."
     );
 
 
@@ -1661,9 +1647,7 @@ async function printCollage() {
         );
 
 
-        setBeanState(
-            "celebrate",
-            "Printed! Thanks for visiting! 🎉"
+        setBeanMessage("Printed! Thanks for visiting! 🎉"
         );
 
     }
@@ -1746,10 +1730,6 @@ document.addEventListener(
 
         menuButton =
             $("menuButton");
-
-
-        photoBean =
-            $("photoBean");
 
 
         beanSpeech =

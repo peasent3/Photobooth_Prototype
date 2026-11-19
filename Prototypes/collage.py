@@ -243,7 +243,7 @@ def place_design_elements(canvas):
             print(f"Could not place design element: {error}")
 
 
-def make_collage(photo_paths):
+def render_collage(photo_paths):
     if len(photo_paths) != 3:
         raise ValueError(
             "A 3-photo collage requires exactly 3 photos."
@@ -277,14 +277,19 @@ def make_collage(photo_paths):
     photos = []
 
     for photo_path in photo_paths:
-        photo_path = Path(photo_path)
+        if not isinstance(photo_path, Image.Image):
+            photo_path = Path(photo_path)
 
-        if not photo_path.exists():
+        if not isinstance(photo_path, Image.Image) and not photo_path.exists():
             raise FileNotFoundError(
                 f"Photo not found: {photo_path}"
             )
 
-        image = Image.open(photo_path).convert("RGB")
+        if isinstance(photo_path, Image.Image):
+            image = photo_path.convert("RGB")
+        else:
+            with Image.open(photo_path) as source:
+                image = source.convert("RGB")
         image = fit_image(
             image,
             (cell_width, cell_height)
@@ -325,6 +330,16 @@ def make_collage(photo_paths):
     # Movable design images are overlays. Photos themselves never move.
     place_design_elements(canvas)
 
+    return canvas
+
+
+def make_collage(photo_paths, layout="4x6"):
+    if layout == "2x6":
+        from strip_layout import make_strip
+        return make_strip(photo_paths)
+    if layout != "4x6":
+        raise ValueError("Unknown collage layout.")
+    canvas = render_collage(photo_paths)
     canvas.save(
         OUTPUT_FILE,
         "JPEG",

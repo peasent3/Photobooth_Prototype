@@ -932,334 +932,7 @@ header {
 }
 
 
-/* =========================================================
-   PHOTO BEAN
-
-   Bean is 120px wide.
-
-   JavaScript measures the live-view frame and only places
-   Bean in locations that do not overlap the camera.
-========================================================= */
-
-.photo-bean-host {
-    --bean-x: 25px;
-    --bean-y: 120px;
-
-    position: fixed;
-
-    left: 0;
-    top: 0;
-
-    z-index: 100;
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 10px;
-
-    pointer-events: none;
-
-    transform:
-        translate(
-            var(--bean-x),
-            var(--bean-y)
-        );
-
-    opacity: 1;
-
-    transition:
-        transform 0.7s
-        cubic-bezier(
-            0.34,
-            1.56,
-            0.64,
-            1
-        ),
-        opacity 0.3s ease;
-}
-
-
-/* =========================================================
-   PHOTO BEAN IMAGE
-========================================================= */
-
-.photo-bean-image {
-    width: 120px;
-    height: auto;
-
-    display: block;
-
-    object-fit: contain;
-
-    transform-origin:
-        center bottom;
-
-    filter:
-        drop-shadow(
-            0 10px 15px
-            rgba(0, 0, 0, 0.30)
-        );
-
-    animation:
-        beanIdle
-        2.8s
-        ease-in-out
-        infinite;
-}
-
-
-/* =========================================================
-   PHOTO BEAN SPEECH
-========================================================= */
-
-.bean-speech {
-    width: 165px;
-
-    padding: 10px 13px;
-
-    border-radius:
-        14px
-        14px
-        14px
-        5px;
-
-    background:
-        rgba(255, 255, 255, 0.96);
-
-    color: #17191d;
-
-    font-size: 10px;
-    font-weight: 700;
-
-    line-height: 1.35;
-
-    box-shadow:
-        0 10px 25px
-        rgba(0, 0, 0, 0.22);
-
-    transition:
-        opacity 0.25s ease,
-        transform 0.25s ease;
-}
-
-
-/* =========================================================
-   DURING SESSION
-
-   Speech bubble is completely removed from layout so the
-   mascot positioning only has to account for Bean himself.
-========================================================= */
-
-body.phase-session .bean-speech {
-    display: none;
-}
-
-
-/* =========================================================
-   PHOTO BEAN ENTER / EXIT
-========================================================= */
-
-.photo-bean-host.bean-hidden {
-    opacity: 0;
-
-    transform:
-        translate(
-            var(--bean-x),
-            calc(var(--bean-y) + 30px)
-        )
-        scale(0.78);
-}
-
-
-.photo-bean-host.bean-visible {
-    opacity: 1;
-}
-
-
-/* =========================================================
-   PHOTO BEAN STATES
-========================================================= */
-
-.photo-bean-host.ready .photo-bean-image {
-    animation:
-        beanHappy
-        1.4s
-        ease-in-out
-        infinite;
-}
-
-
-.photo-bean-host.countdown .photo-bean-image {
-    animation:
-        beanReady
-        0.5s
-        ease-in-out
-        infinite
-        alternate;
-}
-
-
-.photo-bean-host.capture .photo-bean-image {
-    animation:
-        beanCapture
-        0.45s
-        ease-out;
-}
-
-
-.photo-bean-host.celebrate .photo-bean-image {
-    animation:
-        beanCelebrate
-        0.7s
-        ease-in-out
-        2;
-}
-
-
-.photo-bean-host.processing .photo-bean-image {
-    animation:
-        beanProcessing
-        1s
-        ease-in-out
-        infinite;
-}
-
-
-.photo-bean-host.error .photo-bean-image {
-    animation:
-        beanError
-        0.35s
-        ease-in-out
-        3;
-}
-
-
-/* =========================================================
-   PHOTO BEAN ANIMATIONS
-========================================================= */
-
-@keyframes beanIdle {
-
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(-6px);
-    }
-}
-
-
-@keyframes beanHappy {
-
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(-9px);
-    }
-}
-
-
-@keyframes beanReady {
-
-    from {
-        transform:
-            translateY(0)
-            scale(1);
-    }
-
-    to {
-        transform:
-            translateY(-7px)
-            scale(1.04);
-    }
-}
-
-
-@keyframes beanCapture {
-
-    0% {
-        transform: scale(1);
-    }
-
-    35% {
-        transform: scale(0.90);
-    }
-
-    65% {
-        transform: scale(1.10);
-    }
-
-    100% {
-        transform: scale(1);
-    }
-}
-
-
-@keyframes beanCelebrate {
-
-    0%,
-    100% {
-        transform:
-            translateY(0)
-            rotate(0deg);
-    }
-
-    25% {
-        transform:
-            translateY(-12px)
-            rotate(-5deg);
-    }
-
-    50% {
-        transform:
-            translateY(-5px)
-            rotate(5deg);
-    }
-
-    75% {
-        transform:
-            translateY(-10px)
-            rotate(-4deg);
-    }
-}
-
-
-@keyframes beanProcessing {
-
-    0%,
-    100% {
-        transform:
-            rotate(-2deg);
-    }
-
-    50% {
-        transform:
-            translateY(-4px)
-            rotate(2deg);
-    }
-}
-
-
-@keyframes beanError {
-
-    0%,
-    100% {
-        transform:
-            translateX(0);
-    }
-
-    50% {
-        transform:
-            translateX(6px);
-    }
-}
-
+.qr-choice { display: block; margin: 1rem 0; }
 
 /* =========================================================
    SESSION UI
@@ -1657,18 +1330,6 @@ body.phase-session .bean-speech {
         bottom: auto;
 
         margin: 10px 20px;
-    }
-
-
-    .photo-bean-image {
-        width: 90px;
-    }
-
-
-    .bean-speech {
-        width: 130px;
-
-        font-size: 9px;
     }
 
 
@@ -2142,3 +1803,26 @@ body.phase-session .bean-speech {
     }
 
 }
+/* Layout selection before a photo session. */
+.choose-layout-button { width: 100%; padding: 12px 10px; margin-bottom: 12px; border: 1px solid #e9ae70; border-radius: 9px; background: #26313e; color: #fff; font-size: 13px; cursor: pointer; }
+.choose-layout-button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.layout-chooser[hidden] { display: none; }
+.layout-chooser { position: fixed; inset: 0; z-index: 13000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(8,12,17,.88); backdrop-filter: blur(14px); }
+.layout-dialog { width: min(760px,100%); max-height: 94vh; overflow: auto; padding: 28px; border: 1px solid #48515a; border-radius: 24px; background: #171d25; color: #fff; text-align: center; }
+.layout-dialog h2 { margin: 0 0 8px; font-size: clamp(22px,3vw,30px); }
+.layout-dialog p { color: #c2cad4; }
+.layout-options { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; }
+.layout-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; border: 2px solid #46505e; border-radius: 16px; background: #232c37; color: #fff; cursor: pointer; }
+.layout-card.selected { border-color: #e9ae70; background: #34302b; }
+.layout-card:focus-visible, .layout-actions button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.layout-image { width: 100%; height: clamp(150px,34vh,280px); display: flex; align-items: center; justify-content: center; }
+.layout-image img { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 5px 20px #0006; }
+.layout-card strong { font-size: 20px; }
+.layout-card > span:not(.layout-image):not(.layout-check) { color: #d2d8de; font-size: 13px; }
+.layout-check { display: none; position: absolute; right: 10px; top: 10px; background: #e9ae70; color: #171d25; border-radius: 50%; width: 26px; height: 26px; line-height: 26px; font-weight: bold; }
+.selected .layout-check { display: block; }
+.layout-note { font-size: 12px; }
+.layout-actions { display: flex; justify-content: center; gap: 12px; }
+.layout-actions button { border: 0; padding: 14px 24px; border-radius: 10px; font-size: 16px; font-weight: 700; background: #e9ae70; color: #171d25; cursor: pointer; }
+.layout-actions button:last-child { background: #35404e; color: white; }
+@media(max-width: 520px) { .layout-dialog { padding: 16px; } .layout-options { gap: 8px; } .layout-card { padding: 9px; } .layout-card strong { font-size: 16px; } .layout-actions button { padding: 12px; } }

@@ -5,9 +5,9 @@ from pathlib import Path
 # EVENT DESIGN
 # ============================================================
 
-EVENT_NAME = "Netvember 2026 Celebration"
+EVENT_NAME = ""
 EVENT_SUBTITLE = ""
-BOTTOM_TEXT = "Still Motion Archives"
+BOTTOM_TEXT = ""
 
 
 # ============================================================
@@ -24,7 +24,7 @@ BOTTOM_TEXT_COLOR = (90, 90, 90)
 # ENTIRE COLLAGE BACKGROUND
 # ============================================================
 
-COLLAGE_BACKGROUND_STYLE = "solid"
+COLLAGE_BACKGROUND_STYLE = "image"
 COLLAGE_BACKGROUND_COLOR = (255, 255, 255)
 
 COLLAGE_GRADIENT_START = (255, 255, 255)
@@ -34,7 +34,7 @@ COLLAGE_GRADIENT_DIRECTION = "horizontal"
 # Optional full-canvas background image.
 # When COLLAGE_BACKGROUND_STYLE == "image", this image is
 # fitted to the entire 1800 x 1200 collage.
-BACKGROUND_IMAGE = Path(r"C:\Photobooth\Photos\Designs\collage_background.png")
+BACKGROUND_IMAGE = Path("C:/Photobooth/Photos/Designs/peppa_skye_background.png")
 
 
 # ============================================================

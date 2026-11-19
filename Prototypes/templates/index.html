@@ -171,7 +171,7 @@
 
 
     <p class="control-description">
-        Press Start and the booth will automatically capture
+        Choose a layout and the booth will automatically capture
         three photos and create your collage.
     </p>
 
@@ -246,15 +246,19 @@
     </div>
 
 
+    <button type="button" class="choose-layout-button" onclick="openLayoutChooser()">Choose Layout · <span id="selectedLayoutLabel">4×6 Collage</span></button>
+
     <button
         class="start-button"
         id="startSessionButton"
-        onclick="startSession()"
+        onclick="openLayoutChooser()"
         disabled
     >
         📸 Start Photo Session
     </button>
 
+
+    <p id="beanSpeech" role="status"></p>
 
     <div class="connection-buttons">
 
@@ -282,34 +286,6 @@
     >
         Connect the camera to begin.
     </div>
-
-</div>
-
-
-
-<!-- =========================================================
-     PHOTO BEAN
-========================================================= -->
-
-<div
-    id="photoBean"
-    class="photo-bean-host"
->
-
-    <div
-        id="beanSpeech"
-        class="bean-speech"
-    >
-        Connect the camera and I'll get us ready!
-    </div>
-
-
-    <img
-        id="photoBeanImage"
-        class="photo-bean-image"
-        src="{{ url_for('static', filename='mascot/photo_bean.png') }}"
-        alt="Photo Bean"
-    >
 
 </div>
 
@@ -572,6 +548,27 @@
 ></script>
 
 
+<div id="layoutChooser" class="layout-chooser" role="dialog" aria-modal="true" aria-labelledby="layoutChooserTitle" hidden>
+    <div class="layout-dialog">
+        <h2 id="layoutChooserTitle">Choose your photo layout</h2>
+        <p>Three photos. Two ways to remember the moment.</p>
+        <div class="layout-options" role="group" aria-label="Photo layouts">
+            <button type="button" class="layout-card selected" data-layout="4x6" aria-pressed="true" onclick="chooseLayout('4x6')">
+                <span class="layout-image"><img alt="4 by 6 collage: three photos and an event design panel"></span>
+                <strong>4×6 Collage</strong><span>One full-size photo print</span><span class="layout-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="layout-card" data-layout="2x6" aria-pressed="false" onclick="chooseLayout('2x6')">
+                <span class="layout-image"><img alt="2 by 6 strip: three stacked photos with a custom event footer"></span>
+                <strong>2×6 Photo Strip</strong><span>Two matching strips · custom footer</span><span class="layout-check" aria-hidden="true">✓</span>
+            </button>
+        </div>
+        <p class="layout-note">Sample photos · your saved event design</p>
+        <label class="qr-choice"><input type="checkbox" id="qrEnabled" checked>
+            Upload photos and collage for a QR gallery
+        </label>
+        <div class="layout-actions"><button id="confirmLayoutButton" type="button" onclick="beginSelectedLayout()">Start 4×6 Session</button><button type="button" onclick="closeLayoutChooser()">Back</button></div>
+    </div>
+</div>
 </body>
 
 </html>

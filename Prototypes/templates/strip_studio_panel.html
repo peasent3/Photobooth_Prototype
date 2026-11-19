@@ -1,0 +1,61 @@
+{% raw %}<!-- Independent strip controls and state, embedded in the shared Design Studio. -->
+<style>#stripStudio *{box-sizing:border-box}#stripStudio{margin:0;background:#101720;color:#edf1f6;font:16px Arial,sans-serif}#stripStudio header{padding:24px 32px;border-bottom:1px solid #35404e;display:flex;gap:20px;align-items:center;flex-wrap:wrap}#stripStudio h1{margin:0;font-size:24px}#stripStudio a{color:#edb675}#stripStudio main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:32px;padding:28px;max-width:1200px;margin:auto}#stripStudio .controls{display:flex;flex-direction:column;gap:20px}#stripStudio section{padding:22px;border:1px solid #35404e;border-radius:16px;background:#19222e}#stripStudio h2{font-size:18px;margin:0 0 18px}#stripStudio label{display:block;margin:14px 0 6px;color:#cbd5e1;font-size:14px}#stripStudio input,#stripStudio select{width:100%;padding:10px;border:1px solid #526071;border-radius:7px;background:#101720;color:white;font:inherit}#stripStudio input[type=color]{height:42px;padding:4px}#stripStudio input[type=range]{padding:0}#stripStudio .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}#stripStudio button{cursor:pointer;border:0;border-radius:8px;padding:12px 18px;background:#edb675;color:#151b23;font-weight:bold;font-size:15px}#stripStudio button.secondary{background:#354457;color:white}#stripStudio .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}#stripStudio .hint{font-size:13px;line-height:1.5;color:#b5c1ce}#stripStudio .preview{align-self:start;position:sticky;top:20px;text-align:center}#stripStudio .preview img{height:min(72vh,750px);max-width:100%;box-shadow:0 12px 35px #0008}#stripStudio .preview p{color:#bac6d4;font-size:14px}#stripStudio #status{min-height:24px;line-height:1.5;color:#c3e8ca}#stripStudio #status.error{color:#ffada5}#stripStudio details{border-top:1px solid #35404e;padding-top:18px}#stripStudio summary{cursor:pointer;font-weight:bold}#stripStudio button:focus-visible,#stripStudio a:focus-visible{outline:3px solid white;outline-offset:3px}@media(max-width:720px){#stripStudio main{grid-template-columns:1fr;padding:16px}#stripStudio .preview{position:static;grid-row:1}#stripStudio .preview img{height:450px}#stripStudio header{padding:20px}#stripStudio .controls{gap:14px}}
+#stripStudio [hidden]{display:none!important}</style>
+<div id="stripStudio" role="tabpanel" aria-labelledby="stripLayoutTab" hidden>
+<main>
+<div class="controls">
+<section><h2>Your strip footer</h2><p class="hint">The bottom ¼ is a 2″ × 1.5″ design area. Add event details, an advertisement or artwork. The three photo slots stay fixed above it.</p>
+<label for="event_name">Event name or headline</label><input id="event_name" maxlength="160">
+<label for="event_size">Headline size</label><input id="event_size" type="range" min="12" max="90">
+<label for="subtitle">Subtitle, date or message</label><input id="subtitle" maxlength="160">
+<label for="subtitle_size">Subtitle size</label><input id="subtitle_size" type="range" min="12" max="90">
+<label for="bottom_text">Bottom line / sponsor</label><input id="bottom_text" maxlength="160">
+<label for="bottom_size">Bottom line size</label><input id="bottom_size" type="range" min="12" max="90">
+<label for="text_color">Text color</label><input id="text_color" type="color">
+<h2 style="margin-top:24px">Strip background</h2>
+<label for="background_style">Background style</label><select id="background_style"><option value="solid">Solid color</option><option value="gradient">Gradient</option></select>
+<div id="stripSolidControls"><label for="background_color">Background color</label><input id="background_color" type="color"></div>
+<div id="stripGradientControls" hidden>
+<div class="row"><div><label for="gradient_start">Gradient start</label><input id="gradient_start" type="color"></div><div><label for="gradient_end">Gradient end</label><input id="gradient_end" type="color"></div></div>
+<label for="gradient_direction">Gradient direction</label><select id="gradient_direction"><option value="horizontal">Horizontal · left to right</option><option value="vertical">Vertical · top to bottom</option><option value="diagonal">Diagonal · top left to bottom right</option></select>
+</div>
+<p class="hint">The background flows continuously behind the photo borders and bottom design area.</p>
+</section>
+<section><h2>Logo or footer artwork</h2><p class="hint">Upload a transparent logo or a complete footer design. For an exact fit, use a 600 × 450 image. Clear the text fields if your artwork already includes text.</p>
+<label for="artwork">PNG or JPG image</label><input id="artwork" type="file" accept="image/png,image/jpeg">
+<label for="artwork_fit">Artwork placement</label><select id="artwork_fit"><option value="contain">Fit inside footer (keep the whole image)</option><option value="cover">Fill footer (crop edges to fit)</option></select>
+<div class="actions"><button id="uploadButton" onclick="stripStudio.uploadArtwork()" disabled>Upload artwork</button><button id="removeButton" class="secondary" onclick="stripStudio.removeArtwork()" disabled>Remove artwork</button></div><p class="hint">Artwork upload and removal take effect immediately. Save Design keeps your text and color changes.</p>
+</section>
+<section><button id="saveButton" onclick="stripStudio.saveDesign()" disabled>Save Strip Design</button><p id="status" role="status" aria-live="polite">Loading design…</p>
+<details><summary>Printer settings</summary><p class="hint">Choose the full-print queue and a separate DNP strip queue. In Windows, set both to 4×6 media; enable <b>2-inch cutting only for the strip queue</b>. Verify both with the printer before an event.</p>
+<label for="printerFull">4×6 printer queue</label><select id="printerFull"></select><label for="printerStrip">2×6 printer queue</label><select id="printerStrip"></select><p id="printerHint" class="hint"></p><button id="printerSave" onclick="stripStudio.savePrinters()" disabled>Save printer settings</button></details>
+</section>
+</div>
+<div class="preview"><h2>2×6 strip preview</h2><img id="stripPreview" src="/layout-preview/2x6" alt="Three sample photos above your custom footer"><p>Sample photos · live design preview</p><p>One strip shown; printing produces two matching strips.</p></div>
+</main>
+</div>
+<script>
+(() => {
+
+const fields = ['event_name','subtitle','bottom_text','event_size','subtitle_size','bottom_size','text_color','background_color','background_style','gradient_start','gradient_end','gradient_direction','artwork_fit'];
+const el = id => document.getElementById(id);
+let timer, generation=0, previewUrl=null, loaded=false, dirty=false, savedSnapshot="";
+function message(text,error=false){el('status').textContent=text;el('status').classList.toggle('error',error);}
+function draft(){return Object.fromEntries(fields.map(id=>[id,id.endsWith('_size')?Number(el(id).value):el(id).value]));}
+function updateBackgroundControls(){const gradient=el('background_style').value==='gradient';el('stripSolidControls').hidden=gradient;el('stripGradientControls').hidden=!gradient;}
+async function jsonResponse(response){const data=await response.json();if(!response.ok||data.success===false)throw Error(data.message||'Request failed.');return data;}
+async function preview(){const current=++generation;try{const response=await fetch('/strip-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft())});if(!response.ok){await jsonResponse(response);return;}const blob=await response.blob();if(current!==generation)return;const next=URL.createObjectURL(blob);el('stripPreview').src=next;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=next;}catch(error){if(current===generation)message(error.message,true);}}
+fields.forEach(id=>el(id).addEventListener('input',()=>{if(!loaded)return;updateBackgroundControls();dirty=JSON.stringify(draft())!==savedSnapshot;generation++;clearTimeout(timer);timer=setTimeout(preview,220);}));
+async function saveDesign(){if(!loaded)return;el('saveButton').disabled=true;try{await jsonResponse(await fetch('/strip-design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft())}));savedSnapshot=JSON.stringify(draft());dirty=false;message('Strip design saved. Guests will see this design in the layout chooser.');}catch(error){message(error.message,true);}finally{el('saveButton').disabled=false;}}
+async function uploadArtwork(){const file=el('artwork').files[0];if(!file){message('Choose an image first.',true);return;}el('uploadButton').disabled=true;try{const form=new FormData();form.append('image',file);await jsonResponse(await fetch('/strip-artwork',{method:'POST',body:form}));message('Footer artwork uploaded.');await preview();}catch(error){message(error.message,true);}finally{el('uploadButton').disabled=false;}}
+async function removeArtwork(){el('removeButton').disabled=true;try{await jsonResponse(await fetch('/strip-artwork',{method:'DELETE'}));message('Footer artwork removed.');await preview();}catch(error){message(error.message,true);}finally{el('removeButton').disabled=false;}}
+async function savePrinters(){el('printerSave').disabled=true;try{await jsonResponse(await fetch('/layout-printers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({'4x6':el('printerFull').value,'2x6':el('printerStrip').value})}));message('Printer queues saved. Check the DNP cutter settings in Windows before printing.');}catch(error){message(error.message,true);}finally{el('printerSave').disabled=false;}}
+async function loadPrinters(){try{const data=await jsonResponse(await fetch('/layout-printers'));for(const [id,key] of [['printerFull','4x6'],['printerStrip','2x6']]){el(id).replaceChildren(new Option('Not configured',''));for(const name of data.printers)el(id).add(new Option(name,name));el(id).value=data.selected[key];}el('printerSave').disabled=false;el('printerHint').textContent=data.printers.some(name=>/DNP|DS620/i.test(name))?'Choose the matching DNP queues above.':'No DNP queue is currently installed. You can design and preview strips now; set up the DNP driver and queues when the printer is connected.';}catch(error){el('printerHint').textContent=error.message;}}
+async function load(){try{const data=await jsonResponse(await fetch('/strip-design'));for(const id of fields)el(id).value=data.settings[id];updateBackgroundControls();savedSnapshot=JSON.stringify(draft());loaded=true;for(const id of ['saveButton','uploadButton','removeButton'])el(id).disabled=false;message('Ready. Customize the footer and save your design.');await preview();}catch(error){message(error.message,true);}await loadPrinters();}
+window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+window.stripStudio = {saveDesign, uploadArtwork, removeArtwork, savePrinters};
+load();
+
+})();
+</script>
+{% endraw %}

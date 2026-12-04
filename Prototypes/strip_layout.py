@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageOps
 import design_config
-from collage import get_font, fit_image
+from collage import get_font, fit_photo
 
 WIDTH, HEIGHT, FOOTER_Y = 600, 1800, 1350
 SETTINGS_FILE = design_config.DESIGN_FOLDER / "strip_settings.json"
@@ -43,7 +43,7 @@ def validate(data):
                 raise ValueError("Choose a valid color.")
             int(value[1:], 16)
             clean[key] = value
-    for key, choices in (("background_style", ("solid", "gradient")),
+    for key, choices in (("background_style", ("solid", "gradient", "festive", "pasko")),
                          ("gradient_direction", ("horizontal", "vertical", "diagonal"))):
         if key in data:
             if data[key] not in choices:
@@ -102,6 +102,10 @@ def draw_text(draw, text, y, font_path, size, color, max_lines=1, max_height=100
 
 
 def create_strip_background(cfg):
+    if cfg["background_style"] in ("festive", "pasko"):
+        asset = "pasko_2x6.png" if cfg["background_style"] == "pasko" else "festive_holiday_2x6.png"
+        with Image.open(Path(__file__).with_name(asset)) as image:
+            return image.convert("RGB")
     if cfg["background_style"] == "solid":
         return Image.new("RGB", (WIDTH, HEIGHT), cfg["background_color"])
     # Build one full-strip gradient so the footer continues the same colors.
@@ -124,16 +128,12 @@ def render_strip(photos, design=None):
     if design is not None:
         cfg.update(validate(design))
     canvas = create_strip_background(cfg)
-    margin, gap = 24, 18
-    photo_height = (FOOTER_Y - margin * 2 - gap * 2) // 3
+    margin, gap = 36, 24
+    top_margin = 54  # Allow for edge cropping on the borderless strip print.
+    photo_height = (FOOTER_Y - top_margin - margin - gap * 2) // 3
     for index, photo in enumerate(photos):
-        if isinstance(photo, Image.Image):
-            image = photo.convert("RGB")
-        else:
-            with Image.open(photo) as source:
-                image = ImageOps.exif_transpose(source).convert("RGB")
-        canvas.paste(fit_image(image, (WIDTH-margin*2, photo_height)),
-                     (margin, margin+index*(photo_height+gap)))
+        image = fit_photo(photo, (WIDTH - margin * 2, photo_height), orient=True)
+        canvas.paste(image, (margin, top_margin + index * (photo_height + gap)))
     # The footer shares the strip's background; only its artwork and text are separate.
     footer = canvas.crop((0, FOOTER_Y, WIDTH, HEIGHT))
     if ARTWORK_FILE.exists():

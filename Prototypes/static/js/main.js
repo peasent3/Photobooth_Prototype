@@ -577,6 +577,12 @@ function openLayoutChooser() {
     if (automationRunning) return;
     layoutReturnFocus = document.activeElement;
     document.querySelectorAll(".layout-card img").forEach(img => {
+        if (img.closest(".layout-card").dataset.layout === "2x6") {
+            img.onerror = () => {
+                img.onerror = null;
+                img.src = "/static/pasko-strip-preview.png";
+            };
+        }
         img.src = `/layout-preview/${img.closest(".layout-card").dataset.layout}?t=${Date.now()}`;
     });
     $("layoutChooser").hidden = false;

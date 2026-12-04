@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+from uuid import uuid4
 import win32print
 import win32ui
 import win32con
@@ -10,7 +12,30 @@ from PIL import Image, ImageWin
 # PRINTER SETTINGS
 # ============================================================
 
-PRINTER_NAME = "Canon SELPHY CP1500"
+PRINTER_NAME = "DP-DS620"
+
+STRIP_HOT_FOLDER = Path(r"C:\DNP\HotFolderPrint\Prints\s6x2_2")
+
+
+def queue_strip_pair(image_path):
+    if not STRIP_HOT_FOLDER.is_dir():
+        raise RuntimeError("Open DNP Hot Folder Print and connect the DS620 to enable strip printing.")
+    job = STRIP_HOT_FOLDER / f"PhotoBean-{uuid4().hex}.jpg"
+    # Publish the finished JPEG in one rename so HFP never reads a partial image.
+    staging = job.with_suffix(".tmp")
+    try:
+        with Image.open(image_path) as source:
+            if source.size != (600, 1800):
+                raise ValueError("Expected a 600 x 1800 Photo Bean strip.")
+            strip = source.convert("RGB").transpose(Image.Transpose.ROTATE_90)
+        sheet = Image.new("RGB", (1800, 1200))
+        sheet.paste(strip, (0, 0))
+        sheet.paste(strip, (0, 600))
+        sheet.save(staging, "JPEG", quality=95, dpi=(300, 300))
+        staging.rename(job)
+    finally:
+        staging.unlink(missing_ok=True)
+
 
 
 # ============================================================
@@ -308,7 +333,7 @@ def print_file(image_path, printer_name=None):
 if __name__ == "__main__":
 
     print("===================================")
-    print("      CANON SELPHY CP1500")
+    print(f"      {PRINTER_NAME}")
     print("          PRINTER TEST")
     print("===================================")
     print()

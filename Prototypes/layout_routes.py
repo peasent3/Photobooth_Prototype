@@ -46,9 +46,9 @@ def design_strip():
 
 @layouts.route("/strip-design", methods=["GET", "POST"])
 def strip_design():
-    if request.method == "GET":
-        return jsonify(settings=strip_layout.settings(), artwork_exists=strip_layout.ARTWORK_FILE.exists())
     try:
+        if request.method == "GET":
+            return jsonify(settings=strip_layout.settings(), artwork_exists=strip_layout.ARTWORK_FILE.exists())
         clean = strip_layout.validate(request.get_json())
         cfg = strip_layout.settings()
         cfg.update(clean)
@@ -92,9 +92,7 @@ def layout_printers():
     if request.method == "GET":
         return jsonify(printers=names, selected=printer_settings())
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or any(data.get(key) not in names + [""] for key in ("4x6", "2x6")):
-        return jsonify(success=False, message="Choose installed printer queues."), 400
-    if data["2x6"] and data["2x6"] == data["4x6"]:
-        return jsonify(success=False, message="Use a separate DNP queue for strips with 2-inch cutting enabled, so full prints stay uncut."), 400
-    PRINTER_SETTINGS.write_text(json.dumps({key: data[key] for key in ("4x6", "2x6")}, indent=2), encoding="utf-8")
+    if not isinstance(data, dict) or data.get("4x6") not in names + [""]:
+        return jsonify(success=False, message="Choose an installed 4x6 printer queue."), 400
+    PRINTER_SETTINGS.write_text(json.dumps({"4x6": data["4x6"]}, indent=2), encoding="utf-8")
     return jsonify(success=True)

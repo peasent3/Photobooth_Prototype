@@ -725,19 +725,20 @@
     function setFixedLayout() {
         const width = 1800;
         const height = 1200;
-        const margin = 50;
-        const gap = 25;
+        const margin = {{ collage_margin }};
+        const leftMargin = {{ collage_left_margin }};
+        const gap = {{ collage_gap }};
 
         const cellWidth = (
-            width - margin * 2 - gap
+            width - leftMargin - margin - gap
         ) / 2;
 
         const cellHeight = (
             height - margin * 2 - gap
         ) / 2;
 
-        const xLeft = margin;
-        const xRight = margin + cellWidth + gap;
+        const xLeft = leftMargin;
+        const xRight = xLeft + cellWidth + gap;
         const yTop = margin;
         const yBottom = margin + cellHeight + gap;
 

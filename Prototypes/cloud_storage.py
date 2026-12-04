@@ -867,5 +867,5 @@ if __name__ == "__main__":
 
 
     input(
-        "\nPress Enter to close..."
+        "\n Press Enter to close..."
     )

@@ -34,6 +34,21 @@ def fit_image(image, size):
     )
 
 
+def fit_photo(photo, size, orient=False):
+    if isinstance(photo, Image.Image):
+        return fit_image(photo.convert("RGB"), size)
+    with Image.open(photo) as source:
+        # Request extra pixels for the final high-quality crop. JPEG draft
+        # downsamples during decoding; other image formats use their normal path.
+        decode_size = size
+        if orient and source.getexif().get(274) in (5, 6, 7, 8):
+            decode_size = size[::-1]
+        source.draft("RGB", tuple(2 * length for length in decode_size))
+        if orient:
+            ImageOps.exif_transpose(source, in_place=True)
+        return fit_image(source if source.mode == "RGB" else source.convert("RGB"), size)
+
+
 def create_collage_background(width, height):
     style = str(design_config.COLLAGE_BACKGROUND_STYLE).lower()
 
@@ -256,7 +271,8 @@ def render_collage(photo_paths):
 
     available_width = (
         CANVAS_WIDTH
-        - (MARGIN * 2)
+        - design_config.LEFT_MARGIN
+        - MARGIN
         - GAP
     )
 
@@ -285,20 +301,11 @@ def render_collage(photo_paths):
                 f"Photo not found: {photo_path}"
             )
 
-        if isinstance(photo_path, Image.Image):
-            image = photo_path.convert("RGB")
-        else:
-            with Image.open(photo_path) as source:
-                image = source.convert("RGB")
-        image = fit_image(
-            image,
-            (cell_width, cell_height)
-        )
-        photos.append(image)
+        photos.append(fit_photo(photo_path, (cell_width, cell_height)))
 
     # These are the same fixed positions as your original collage.py.
-    x_left = MARGIN
-    x_right = MARGIN + cell_width + GAP
+    x_left = design_config.LEFT_MARGIN
+    x_right = x_left + cell_width + GAP
     y_top = MARGIN
     y_bottom = MARGIN + cell_height + GAP
 

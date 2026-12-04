@@ -87,7 +87,7 @@ logger = logging.getLogger(__name__)
 class _EventDispatcher:
     """Background thread that polls the interrupt endpoint and dispatches events.
 
-    Not intended for direct use — see :meth:`SonyCamera.on_event`,
+    Not intended for direct use â€” see :meth:`SonyCamera.on_event`,
     :meth:`SonyCamera.start_event_listener`, and
     :meth:`SonyCamera.stop_event_listener`.
     """
@@ -216,7 +216,7 @@ class SonyCamera:
                 self._close_session()
             except SonyCameraError:
                 pass
-            self._transport.disconnect()
+        self._transport.disconnect()
         self._authenticated = False
 
     @property
@@ -528,12 +528,12 @@ class SonyCamera:
         save_to_camera : bool or SaveMedia, optional
             Controls where the captured image is stored:
 
-            * ``False`` (default) — image is transferred to the host
+            * ``False`` (default) â€” image is transferred to the host
               (``SaveMedia.HOST``) and returned as bytes.
-            * ``True`` — image is written to the camera's memory card only
+            * ``True`` â€” image is written to the camera's memory card only
               (``SaveMedia.CAMERA``). Nothing is transferred to the host, so an
               empty ``bytes`` object is returned.
-            * A :class:`SaveMedia` value — use that destination explicitly
+            * A :class:`SaveMedia` value â€” use that destination explicitly
               (``HOST``, ``CAMERA`` or ``HOST_AND_CAMERA``).
         timeout : float
             Maximum seconds to wait for capture to complete.
@@ -650,7 +650,7 @@ class SonyCamera:
         return data
 
     # ------------------------------------------------------------------
-    # Phase 2 — PTP operation methods
+    # Phase 2 â€” PTP operation methods
     # ------------------------------------------------------------------
 
     def get_device_info(self) -> bytes:
@@ -748,7 +748,7 @@ class SonyCamera:
         return data
 
     # ------------------------------------------------------------------
-    # Phase 3 — SDIO single-property query
+    # Phase 3 â€” SDIO single-property query
     # ------------------------------------------------------------------
 
     def get_ext_device_prop(self, prop_code: int) -> DevicePropInfo:
@@ -780,7 +780,7 @@ class SonyCamera:
         return info
 
     # ------------------------------------------------------------------
-    # Phase 4 — Content Management (SDIO)
+    # Phase 4 â€” Content Management (SDIO)
     # ------------------------------------------------------------------
 
     def get_content_info_list(
@@ -872,7 +872,7 @@ class SonyCamera:
         return data
 
     # ------------------------------------------------------------------
-    # Phase 5 — Control helpers
+    # Phase 5 â€” Control helpers
     # ------------------------------------------------------------------
 
     # 5.1 Exposure-lock helpers
@@ -990,7 +990,7 @@ class SonyCamera:
         Parameters
         ----------
         speed : int
-            Signed speed in the range −32767…+32767.
+            Signed speed in the range âˆ’32767â€¦+32767.
             Positive = telephoto; negative = wide; 0 = stop.
         """
         data = struct.pack("<h", max(-32767, min(32767, speed)))
@@ -1010,7 +1010,7 @@ class SonyCamera:
         Parameters
         ----------
         speed : int
-            Signed speed in the range −32767…+32767.
+            Signed speed in the range âˆ’32767â€¦+32767.
             Positive = far; negative = near; 0 = stop.
         """
         data = struct.pack("<h", max(-32767, min(32767, speed)))
@@ -1025,7 +1025,7 @@ class SonyCamera:
             )
 
     # ------------------------------------------------------------------
-    # Phase 6 — Extended property setters/getters
+    # Phase 6 â€” Extended property setters/getters
     # ------------------------------------------------------------------
 
     # 6.1 Focus advanced
@@ -1035,11 +1035,11 @@ class SonyCamera:
         self.set_property(DeviceProperty.FOCUS_MODE_SETTING, value, size=2)
 
     def set_af_transition_speed(self, value: int) -> None:
-        """Set AF transition speed (0–7, where 7 = fastest)."""
+        """Set AF transition speed (0â€“7, where 7 = fastest)."""
         self.set_property(DeviceProperty.AF_TRANSITION_SPEED, value, size=1)
 
     def set_af_subject_shift_sensitivity(self, value: int) -> None:
-        """Set AF subject shift sensitivity (0–5)."""
+        """Set AF subject shift sensitivity (0â€“5)."""
         self.set_property(DeviceProperty.AF_SUBJECT_SHIFT_SENSITIVITY, value, size=1)
 
     def set_subject_recognition_af(self, value: int) -> None:
@@ -1056,7 +1056,7 @@ class SonyCamera:
     def set_wb_preset_color_temp(self, kelvin: int) -> None:
         """Set the preset white balance colour temperature in Kelvin.
 
-        Typical valid range: 2500–9900 K in 100 K steps.
+        Typical valid range: 2500â€“9900 K in 100 K steps.
         """
         self.set_property(DeviceProperty.WB_PRESET_COLOR_TEMP, kelvin, size=2)
 
@@ -1157,7 +1157,7 @@ class SonyCamera:
         return str(val) if val is not None else ""
 
     # ------------------------------------------------------------------
-    # Phase 6b — Creative Look
+    # Phase 6b â€” Creative Look
     # ------------------------------------------------------------------
 
     def set_creative_look(self, look: int) -> None:
@@ -1172,35 +1172,35 @@ class SonyCamera:
         self.set_property(DeviceProperty.CREATIVE_LOOK, int(look), size=2)
 
     def set_creative_look_contrast(self, value: int) -> None:
-        """Set Creative Look contrast adjustment (−9…+9)."""
+        """Set Creative Look contrast adjustment (âˆ’9â€¦+9)."""
         self.set_property(DeviceProperty.CREATIVE_LOOK_CONTRAST, value, size=1)
 
     def set_creative_look_highlights(self, value: int) -> None:
-        """Set Creative Look highlights adjustment (−9…+9)."""
+        """Set Creative Look highlights adjustment (âˆ’9â€¦+9)."""
         self.set_property(DeviceProperty.CREATIVE_LOOK_HIGHLIGHTS, value, size=1)
 
     def set_creative_look_shadows(self, value: int) -> None:
-        """Set Creative Look shadows adjustment (−9…+9)."""
+        """Set Creative Look shadows adjustment (âˆ’9â€¦+9)."""
         self.set_property(DeviceProperty.CREATIVE_LOOK_SHADOWS, value, size=1)
 
     def set_creative_look_fade(self, value: int) -> None:
-        """Set Creative Look fade (0…+5)."""
+        """Set Creative Look fade (0â€¦+5)."""
         self.set_property(DeviceProperty.CREATIVE_LOOK_FADE, value, size=1)
 
     def set_creative_look_saturation(self, value: int) -> None:
-        """Set Creative Look saturation adjustment (−9…+9)."""
+        """Set Creative Look saturation adjustment (âˆ’9â€¦+9)."""
         self.set_property(DeviceProperty.CREATIVE_LOOK_SATURATION, value, size=1)
 
     def set_creative_look_sharpness(self, value: int) -> None:
-        """Set Creative Look sharpness adjustment (−9…+9)."""
+        """Set Creative Look sharpness adjustment (âˆ’9â€¦+9)."""
         self.set_property(DeviceProperty.CREATIVE_LOOK_SHARPNESS, value, size=1)
 
     def set_creative_look_sharpness_range(self, value: int) -> None:
-        """Set Creative Look sharpness range (0…3)."""
+        """Set Creative Look sharpness range (0â€¦3)."""
         self.set_property(DeviceProperty.CREATIVE_LOOK_SHARPNESS_RANGE, value, size=1)
 
     def set_creative_look_clarity(self, value: int) -> None:
-        """Set Creative Look clarity adjustment (−9…+9)."""
+        """Set Creative Look clarity adjustment (âˆ’9â€¦+9)."""
         self.set_property(DeviceProperty.CREATIVE_LOOK_CLARITY, value, size=1)
 
     def apply_creative_look_recipe(self, recipe: dict) -> None:
@@ -1309,8 +1309,8 @@ class SonyCamera:
         slot : int
             A :class:`~pysonycam.constants.PictureProfileSlot` value or raw int.
             ``0x00`` / ``PictureProfileSlot.OFF`` turns Picture Profile off.
-            ``0x01``–``0x0B`` select PP1–PP11.
-            ``0x41``–``0x44`` select LUT1–LUT4 (cinema cameras only).
+            ``0x01``â€“``0x0B`` select PP1â€“PP11.
+            ``0x41``â€“``0x44`` select LUT1â€“LUT4 (cinema cameras only).
         """
         self.set_property(DeviceProperty.PICTURE_PROFILE, int(slot), size=1)
 
@@ -1354,7 +1354,7 @@ class SonyCamera:
         self.set_property(DeviceProperty.PP_KNEE_MODE, int(mode), size=1)
 
     def set_pp_knee_autoset_max_point(self, value_pct_x100: int) -> None:
-        """Set the knee auto-set max point (value = percentage × 100).
+        """Set the knee auto-set max point (value = percentage Ã— 100).
 
         E.g. 9750 represents 97.50%.
         """
@@ -1371,7 +1371,7 @@ class SonyCamera:
         self.set_property(DeviceProperty.PP_KNEE_AUTOSET_SENSITIVITY, int(sensitivity), size=1)
 
     def set_pp_knee_manualset_point(self, value_pct_x100: int) -> None:
-        """Set the knee manual-set point (value = percentage × 100)."""
+        """Set the knee manual-set point (value = percentage Ã— 100)."""
         self.set_property(DeviceProperty.PP_KNEE_MANUALSET_POINT, value_pct_x100, size=2)
 
     def set_pp_knee_manualset_slope(self, value: int) -> None:
@@ -1440,7 +1440,7 @@ class SonyCamera:
         self.set_property(DeviceProperty.PP_DETAIL_VH_BALANCE, value, size=1)
 
     def set_pp_detail_bw_balance(self, balance: int) -> None:
-        """Set the detail B/W balance (Type1–Type5).
+        """Set the detail B/W balance (Type1â€“Type5).
 
         Parameters
         ----------
@@ -1467,7 +1467,7 @@ class SonyCamera:
         Parameters
         ----------
         dest_slot : int
-            Destination slot number (1–11).
+            Destination slot number (1â€“11).
         """
         self.set_property(DeviceProperty.COPY_PICTURE_PROFILE, int(dest_slot), size=1)
 
@@ -1529,7 +1529,7 @@ class SonyCamera:
                 setter(int(val))
 
     # ------------------------------------------------------------------
-    # Phase 7 — Event system public API
+    # Phase 7 â€” Event system public API
     # ------------------------------------------------------------------
 
     def on_event(
@@ -1555,7 +1555,7 @@ class SonyCamera:
         self._event_dispatcher.stop()
 
     # ------------------------------------------------------------------
-    # Phase 9 — Medium-priority SDIO operations
+    # Phase 9 â€” Medium-priority SDIO operations
     # ------------------------------------------------------------------
 
     def get_lens_information(self) -> bytes:
@@ -1651,11 +1651,11 @@ class SonyCamera:
     # ------------------------------------------------------------------
 
     def zoom_in(self, speed: int = 1) -> None:
-        """Zoom in (tele). Speed: 1=slow … 7=fast (signed byte, positive = tele)."""
+        """Zoom in (tele). Speed: 1=slow â€¦ 7=fast (signed byte, positive = tele)."""
         self.control_device(DeviceProperty.ZOOM, speed & 0x7F, size=1)
 
     def zoom_out(self, speed: int = 1) -> None:
-        """Zoom out (wide). Speed: 1=slow … 7=fast (signed byte, negative = wide: 0xFF=-1)."""
+        """Zoom out (wide). Speed: 1=slow â€¦ 7=fast (signed byte, negative = wide: 0xFF=-1)."""
         self.control_device(DeviceProperty.ZOOM, (-speed) & 0xFF, size=1)
 
     def zoom_stop(self) -> None:
@@ -1703,7 +1703,7 @@ class SonyCamera:
     # ------------------------------------------------------------------
 
     def _fire_shutter(self, fast: bool = False) -> None:
-        """Send the S1→S2→release sequence to the camera."""
+        """Send the S1â†’S2â†’release sequence to the camera."""
         delay = 0.1 if fast else 1.5
         self.control_device(DeviceProperty.S1_BUTTON, 0x0002)
         time.sleep(delay)
@@ -1722,7 +1722,7 @@ class SonyCamera:
             if not (val & 0x8000):
                 return
             time.sleep(0.1)
-        # Non-fatal: log a warning and proceed — the camera may clear it after shutter.
+        # Non-fatal: log a warning and proceed â€” the camera may clear it after shutter.
         logger.warning("SHOOTING_FILE_INFO did not clear before shutter (current=0x%04X)", val)
 
     def _get_storage_ids(self) -> list[int]:
@@ -1749,7 +1749,7 @@ class SonyCamera:
             [storage_id, format_code, parent_handle],
         )
         if resp.code != ResponseCode.OK:
-            logger.debug("GetObjectHandles returned 0x%04X — no objects or store unavailable", resp.code)
+            logger.debug("GetObjectHandles returned 0x%04X â€” no objects or store unavailable", resp.code)
             return []
         if len(data) < 4:
             return []
@@ -1773,7 +1773,7 @@ class SonyCamera:
 
         S1 (half-press / AF lock) is held down for the entire burst so AF and
         AE are solved only once.  S2 is pulsed per shot.  Each image is
-        downloaded immediately after the camera signals it is ready — Sony's
+        downloaded immediately after the camera signals it is ready â€” Sony's
         SDIO host-control protocol exposes only a single fixed object handle
         (0xFFFFC001) so deferred bulk-download is not possible.
 
@@ -1784,7 +1784,7 @@ class SonyCamera:
         count : int
             Number of shots to take.
         output_dir : str or Path, optional
-            Directory to save images as ``burst_0000.jpg``, ``burst_0001.jpg``, …
+            Directory to save images as ``burst_0000.jpg``, ``burst_0001.jpg``, â€¦
         af_lock_time : float
             Seconds to hold S1 before the first S2 press so AF/AE can lock
             (default 0.5 s).
@@ -1811,12 +1811,12 @@ class SonyCamera:
 
         images: list[bytes] = []
 
-        # Hold S1 for the entire burst — AF/AE locks once and stays locked.
+        # Hold S1 for the entire burst â€” AF/AE locks once and stays locked.
         # Poll AF_LOCK_INDICATION instead of using a blind sleep so the first
         # shot fires as soon as the camera reports focus is locked, and we still
         # proceed even if the camera can't lock (e.g. MF mode).
         self.control_device(DeviceProperty.S1_BUTTON, 0x0002)
-        logger.info("S1 held — waiting for AF lock (max %.1fs)…", af_lock_time)
+        logger.info("S1 held â€” waiting for AF lock (max %.1fs)â€¦", af_lock_time)
         deadline = time.monotonic() + af_lock_time
         while time.monotonic() < deadline:
             try:
@@ -1828,7 +1828,7 @@ class SonyCamera:
                 pass
             time.sleep(0.05)
         else:
-            logger.warning("AF did not lock within %.1fs — proceeding anyway", af_lock_time)
+            logger.warning("AF did not lock within %.1fs â€” proceeding anyway", af_lock_time)
 
         try:
             for i in range(count):
@@ -1857,7 +1857,7 @@ class SonyCamera:
                         f"Burst shot {i + 1}/{count} timed out waiting for image"
                     )
 
-                logger.info("Shot %d ready, downloading…", i + 1)
+                logger.info("Shot %d ready, downloadingâ€¦", i + 1)
 
                 self.get_object_info(SHOT_OBJECT_HANDLE)
                 data = self.get_object(SHOT_OBJECT_HANDLE)
@@ -1867,13 +1867,13 @@ class SonyCamera:
                 if out_path:
                     filename = out_path / f"burst_{i:04d}.jpg"
                     filename.write_bytes(data)
-                    logger.info("Saved → %s", filename)
+                    logger.info("Saved â†’ %s", filename)
 
         finally:
             # Always release S1, even if an exception occurs mid-burst.
             self.control_device(DeviceProperty.S1_BUTTON, 0x0001)
 
-        logger.info("Burst complete — %d image(s)", len(images))
+        logger.info("Burst complete â€” %d image(s)", len(images))
         return images
 
     def rapid_fire(
@@ -1882,12 +1882,12 @@ class SonyCamera:
         output_dir: Optional[Union[str, Path]] = None,
         timeout_per_shot: float = 30.0,
     ) -> list[bytes]:
-        """Fire *count* shots using a full S1→S2 cycle per shot.
+        """Fire *count* shots using a full S1â†’S2 cycle per shot.
 
         Unlike :meth:`burst_capture` (which holds S1 for the entire burst),
         this method performs a complete shutter cycle for every frame:
 
-        1. S1 press  (half-press — autofocus + metering)
+        1. S1 press  (half-press â€” autofocus + metering)
         2. S2 press  (shutter fires)
         3. S2 release
         4. S1 release
@@ -1903,7 +1903,7 @@ class SonyCamera:
         count : int
             Number of shots to take.
         output_dir : str or Path, optional
-            Directory to save images as ``rapid_0000.jpg``, …
+            Directory to save images as ``rapid_0000.jpg``, â€¦
         timeout_per_shot : float
             Maximum seconds to wait for each image to appear.
 
@@ -1948,7 +1948,7 @@ class SonyCamera:
                     f"Shot {i + 1}/{count} timed out waiting for image"
                 )
 
-            logger.info("Shot %d ready — downloading…", i + 1)
+            logger.info("Shot %d ready â€” downloadingâ€¦", i + 1)
             self.get_object_info(SHOT_OBJECT_HANDLE)
             data = self.get_object(SHOT_OBJECT_HANDLE)
             images.append(data)
@@ -1957,13 +1957,13 @@ class SonyCamera:
             if out_path:
                 fname = out_path / f"rapid_{i:04d}.jpg"
                 fname.write_bytes(data)
-                logger.info("Saved → %s", fname)
+                logger.info("Saved â†’ %s", fname)
 
             # Let the camera clear the stale flag before next shot.
             if i < count - 1:
                 self._wait_for_shooting_file_info_clear(timeout=10.0)
 
-        logger.info("Rapid-fire complete — %d image(s)", len(images))
+        logger.info("Rapid-fire complete â€” %d image(s)", len(images))
         return images
 
     # ------------------------------------------------------------------
@@ -1971,7 +1971,7 @@ class SonyCamera:
     # ------------------------------------------------------------------
 
     def set_drive_mode(self, mode: Union[int, DriveMode]) -> None:
-        """Set the drive mode (single, continuous Hi/Lo, self-timer, …).
+        """Set the drive mode (single, continuous Hi/Lo, self-timer, â€¦).
 
         This writes to the Still Capture Mode property (0x5013).
         The camera must be in still-shooting mode.
@@ -1995,17 +1995,17 @@ class SonyCamera:
         self._wait_for_property_enabled(code, timeout=5.0)
         time.sleep(0.3)
 
-        # Write with size=4 — this matches how set_mode writes to the
+        # Write with size=4 â€” this matches how set_mode writes to the
         # same register and is what the camera expects.
         self.set_property(code, val, size=4)
 
-        # Verify the camera accepted it — retry once if it didn't take.
+        # Verify the camera accepted it â€” retry once if it didn't take.
         time.sleep(0.3)
         info = self.get_property(code)
         actual = info.current_value if isinstance(info.current_value, int) else None
         if actual != val:
             logger.info(
-                "Drive mode first attempt: sent 0x%04X, got 0x%04X — retrying",
+                "Drive mode first attempt: sent 0x%04X, got 0x%04X â€” retrying",
                 val, actual or 0,
             )
             time.sleep(0.5)
@@ -2035,7 +2035,7 @@ class SonyCamera:
 
         This leverages the camera's hardware continuous-shooting drive mode.
         S2 is **held down** for *hold_seconds*, letting the camera fire at its
-        full mechanical/electronic burst rate (often 5–20 fps depending on
+        full mechanical/electronic burst rate (often 5â€“20 fps depending on
         model and drive-mode setting).  After the burst, all queued images are
         downloaded one-by-one from the camera's transfer buffer.
 
@@ -2048,7 +2048,7 @@ class SonyCamera:
         2. S1 press  (AF + AE lock)
         3. S2 press  (camera starts continuous shooting)
         4. Hold for *hold_seconds*
-        5. S2 release → S1 release
+        5. S2 release â†’ S1 release
         6. Poll ``SHOOTING_FILE_INFO`` and download every queued image
            via ``GetObjectInfo`` + ``GetObject(0xFFFFC001)`` until the count
            reaches zero.
@@ -2056,12 +2056,12 @@ class SonyCamera:
         Parameters
         ----------
         hold_seconds : float
-            How long to hold S2 down (burst duration). 1.0 s at 10 fps ≈ 10 shots.
+            How long to hold S2 down (burst duration). 1.0 s at 10 fps â‰ˆ 10 shots.
         drive_mode : int or DriveMode
             Which continuous-shooting variant to use (default:
             ``DriveMode.CONTINUOUS_HI``).
         output_dir : str or Path, optional
-            Directory to save images as ``cont_0000.jpg``, …
+            Directory to save images as ``cont_0000.jpg``, â€¦
         download_timeout : float
             Maximum total seconds to spend downloading all queued images.
 
@@ -2075,7 +2075,7 @@ class SonyCamera:
         self._wait_for_liveview()
         self._wait_for_shooting_file_info_clear(timeout=10.0)
 
-        # Set the drive mode — this MUST happen after set_mode("still")
+        # Set the drive mode â€” this MUST happen after set_mode("still")
         # because set_mode writes 0x01 (Normal/Single) to the same register.
         self.set_drive_mode(drive_mode)
 
@@ -2083,9 +2083,9 @@ class SonyCamera:
         if out_path:
             out_path.mkdir(parents=True, exist_ok=True)
 
-        # --- S1 press → AF lock ---
+        # --- S1 press â†’ AF lock ---
         self.control_device(DeviceProperty.S1_BUTTON, 0x0002)
-        logger.info("S1 held — waiting for AF…")
+        logger.info("S1 held â€” waiting for AFâ€¦")
 
         # Poll Focus Indication (0xD213) which is more reliable than
         # AF_LOCK_INDICATION for deciding when to fire.
@@ -2105,10 +2105,10 @@ class SonyCamera:
             time.sleep(0.05)
 
         if not af_ok:
-            logger.warning("AF focus not confirmed — burst may be limited")
+            logger.warning("AF focus not confirmed â€” burst may be limited")
 
-        # --- S2 hold → burst ---
-        logger.info("S2 held — burst for %.1fs…", hold_seconds)
+        # --- S2 hold â†’ burst ---
+        logger.info("S2 held â€” burst for %.1fsâ€¦", hold_seconds)
         self.control_device(DeviceProperty.S2_BUTTON, 0x0002)
         time.sleep(hold_seconds)
         self.control_device(DeviceProperty.S2_BUTTON, 0x0001)
@@ -2122,7 +2122,7 @@ class SonyCamera:
         dl_deadline = time.monotonic() + download_timeout
         idx = 0
 
-        # Short settle time — the camera needs a moment after S2 release
+        # Short settle time â€” the camera needs a moment after S2 release
         # to finalize the last images in the queue.
         time.sleep(0.3)
 
@@ -2131,7 +2131,7 @@ class SonyCamera:
             val = info.current_value if isinstance(info.current_value, int) else 0
 
             if val & 0x8000:
-                # Image ready — download it
+                # Image ready â€” download it
                 self.get_object_info(SHOT_OBJECT_HANDLE)
                 data = self.get_object(SHOT_OBJECT_HANDLE)
                 images.append(data)
@@ -2140,7 +2140,7 @@ class SonyCamera:
                 if out_path:
                     fname = out_path / f"cont_{idx:04d}.jpg"
                     fname.write_bytes(data)
-                    logger.info("Saved → %s", fname)
+                    logger.info("Saved â†’ %s", fname)
                 idx += 1
                 # Immediately check for more images (don't sleep)
                 continue
@@ -2151,12 +2151,12 @@ class SonyCamera:
                 # All images downloaded.
                 break
 
-            # Files still being processed by the camera — wait a bit.
+            # Files still being processed by the camera â€” wait a bit.
             time.sleep(0.05)
         else:
             logger.warning("Download timed out after %d image(s)", idx)
 
-        logger.info("Continuous burst complete — %d image(s)", len(images))
+        logger.info("Continuous burst complete â€” %d image(s)", len(images))
         return images
 
     def _wait_for_property_enabled(

@@ -7,6 +7,9 @@ from flask import (
     request
 )
 
+import atexit
+import csv
+import subprocess
 import json
 import time
 import uuid
@@ -16,7 +19,7 @@ from PIL import Image
 
 from camera import A7CII
 from collage import make_collage
-from printer import print_file
+from printer import print_file, queue_strip_pair
 from cloud_storage import upload_session
 
 import design_config
@@ -37,6 +40,7 @@ app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
 # ============================================================
 
 camera = A7CII()
+atexit.register(camera.disconnect)
 
 session_active = False
 
@@ -399,7 +403,8 @@ def index():
 def design():
 
     return render_template(
-        "design.html"
+        "design.html", collage_margin=design_config.MARGIN,
+        collage_left_margin=design_config.LEFT_MARGIN, collage_gap=design_config.GAP
     )
 
 
@@ -492,6 +497,7 @@ def get_design_config():
 
         "margin":
             design_config.MARGIN,
+        "left_margin": design_config.LEFT_MARGIN,
 
         "gap":
             design_config.GAP
@@ -1507,31 +1513,11 @@ def liveview():
 
     def generate():
 
+        frame_number = 0
         while True:
-
-            frame = (
-                camera.get_liveview_frame()
-            )
-
-            if frame is not None:
-
-                yield (
-                    b"--frame\r\n"
-                    b"Content-Type: image/jpeg\r\n"
-                    b"Content-Length: "
-                    + str(
-                        len(frame)
-                    ).encode()
-                    + b"\r\n\r\n"
-                    + frame
-                    + b"\r\n"
-                )
-
-            else:
-
-                time.sleep(
-                    0.05
-                )
+            frame_number, frame = camera.wait_for_frame(frame_number)
+            yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                   + str(len(frame)).encode() + b"\r\n\r\n" + frame + b"\r\n")
 
     return Response(
         generate(),
@@ -1928,15 +1914,13 @@ def print_collage():
         )
 
         from layout_routes import printer_settings
-        from strip_layout import PRINT_FILE
-        configured = printer_settings()
-        printer_name = configured[latest_layout]
+        if latest_layout == "2x6":
+            queue_strip_pair(latest_collage)
+            return jsonify(success=True, message="Strip pair queued for DNP Hot Folder Print.")
+        printer_name = printer_settings()["4x6"]
         if not printer_name:
-            raise RuntimeError("Choose a printer queue for this layout in the Strip Design Studio. For strips, use a DNP queue with 2-inch cutting enabled.")
-        print_file(
-            PRINT_FILE if latest_layout == "2x6" else latest_collage,
-            printer_name=printer_name
-        )
+            raise RuntimeError("Choose a 4x6 printer queue in the Strip Design Studio.")
+        print_file(latest_collage, printer_name=printer_name)
 
         return jsonify({
 
@@ -1966,7 +1950,24 @@ def print_collage():
 # START SERVER
 # ============================================================
 
+def open_hot_folder_print():
+    executable = Path(r"C:\DNP\HotFolderPrint\HotFolderPrint.exe")
+    try:
+        processes = subprocess.run(
+            ["tasklist.exe", "/FI", f"IMAGENAME eq {executable.name}", "/FO", "CSV", "/NH"],
+            capture_output=True, text=True, errors="replace", check=True,
+            timeout=10, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        if any(row and row[0].casefold() == executable.name.casefold()
+               for row in csv.reader(processes.stdout.splitlines())):
+            return
+        subprocess.Popen([str(executable)], cwd=executable.parent)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Could not start DNP Hot Folder Print automatically: {error}")
+
+
 if __name__ == "__main__":
+    open_hot_folder_print()
 
     print()
 

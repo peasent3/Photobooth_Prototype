@@ -62,17 +62,17 @@ def validate(data):
     return clean
 
 
-def sample_photos():
+def sample_photos(count=3):
     """Illustrative placeholders; never use previous guests' photos in previews."""
     photos = []
-    for number, color in enumerate(("#b9d4d5", "#d9c6b0", "#bfc8df"), 1):
+    for number, color in enumerate(("#b9d4d5", "#d9c6b0", "#bfc8df", "#dcb9bb")[:count], 1):
         image = Image.new("RGB", (900, 600), color)
         draw = ImageDraw.Draw(image)
         for x, shift in ((300, 0), (590, 30)):
             draw.ellipse((x-95, 95+shift, x+95, 285+shift), fill="#fff6e9")
             draw.rounded_rectangle((x-140, 310+shift, x+140, 650), radius=110, fill="#526879")
             draw.arc((x-35, 195+shift, x+35, 245+shift), 0, 180, fill="#526879", width=8)
-        draw.text((32, 24), f"SAMPLE PHOTO {number}", font=get_font(design_config.EVENT_FONT, 32), fill="#243c4a")
+        draw.text((80 if count == 4 else 32, 24), f"SAMPLE PHOTO {number}", font=get_font(design_config.EVENT_FONT, 32), fill="#243c4a")
         photos.append(image)
     return photos
 

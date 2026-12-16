@@ -383,7 +383,10 @@
     <button id="stripLayoutTab" type="button" role="tab" aria-selected="false" aria-controls="stripStudio" tabindex="-1" onclick="selectDesignLayout('2x6')">
         <img src="/layout-preview/2x6" alt="" aria-hidden="true"><span><strong>2×6 Photo Strip</strong><small>Three photos + custom footer</small></span>
     </button>
-    <p>Each layout has its own saved design. Switch tabs to edit either one.</p>
+    <button id="styleELayoutTab" type="button" role="tab" aria-selected="false" aria-controls="styleEStudio" tabindex="-1" onclick="selectDesignLayout('style-e')">
+        <img src="/layout-preview/style-e" alt=""><span><strong>Style E · 6×4</strong><small>Four photos + event panel</small></span>
+    </button>
+    <p>Each layout has its own saved design.</p>
 </nav>
 <div class="workspace" id="collageStudio" role="tabpanel" aria-labelledby="collageLayoutTab">
     <aside class="sidebar">
@@ -693,6 +696,7 @@
 </div>
 
 {% include 'strip_studio_panel.html' %}
+{% include 'style_e_panel.html' %}
 
 <script>
     let designElements = [];
@@ -1848,30 +1852,31 @@
 </script>
 
 <script>
+const designTabs = new Map([["4x6", "collage"], ["2x6", "strip"], ["style-e", "styleE"]]);
 function selectDesignLayout(layout, focusTab=false) {
-    const strip = layout === "2x6";
-    document.getElementById("collageStudio").hidden = strip;
-    document.getElementById("stripStudio").hidden = !strip;
-    for (const [id, selected] of [["collageLayoutTab", !strip], ["stripLayoutTab", strip]]) {
-        const tab = document.getElementById(id);
+    if (!designTabs.has(layout)) layout = "4x6";
+    for (const [key, prefix] of designTabs) {
+        const selected = key === layout;
+        const tab = document.getElementById(prefix + "LayoutTab");
+        document.getElementById(prefix + "Studio").hidden = !selected;
         tab.setAttribute("aria-selected", String(selected));
         tab.tabIndex = selected ? 0 : -1;
         if (selected && focusTab) tab.focus();
     }
-    const url = new URL(window.location.href);
-    url.searchParams.set("layout", strip ? "2x6" : "4x6");
+    const url = new URL(location.href);
+    url.searchParams.set("layout", layout);
     history.replaceState(null, "", url);
-    // Retain drafts in both panels and recalculate the collage text after showing it.
-    if (!strip) requestAnimationFrame(updateTextPreview);
+    if (layout === "4x6") requestAnimationFrame(updateTextPreview);
 }
 document.querySelector(".design-layout-switch").addEventListener("keydown", event => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    const keys = [...designTabs.keys()];
+    const i = keys.indexOf(new URLSearchParams(location.search).get("layout"));
+    const next = {ArrowLeft: i-1, ArrowRight: i+1, Home: 0, End: keys.length-1}[event.key];
+    if (next === undefined) return;
     event.preventDefault();
-    const currentStrip = document.getElementById("stripLayoutTab").getAttribute("aria-selected") === "true";
-    const next = event.key === "Home" ? "4x6" : event.key === "End" ? "2x6" : currentStrip ? "4x6" : "2x6";
-    selectDesignLayout(next, true);
+    selectDesignLayout(keys[(next + keys.length) % keys.length], true);
 });
-selectDesignLayout(new URLSearchParams(window.location.search).get("layout") === "2x6" ? "2x6" : "4x6");
+selectDesignLayout(new URLSearchParams(location.search).get("layout"));
 </script>
 </body>
 </html>

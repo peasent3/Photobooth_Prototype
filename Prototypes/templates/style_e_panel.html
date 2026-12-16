@@ -1,0 +1,140 @@
+{% raw %}<style>#styleEStudio *{box-sizing:border-box}#styleEStudio{margin:0;background:#101720;color:#edf1f6;font:16px Arial,sans-serif}#styleEStudio header{padding:24px 32px;border-bottom:1px solid #35404e;display:flex;gap:20px;align-items:center;flex-wrap:wrap}#styleEStudio h1{margin:0;font-size:24px}#styleEStudio a{color:#edb675}#styleEStudio main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:32px;padding:28px;max-width:1200px;margin:auto}#styleEStudio .controls{display:flex;flex-direction:column;gap:20px}#styleEStudio section{padding:22px;border:1px solid #35404e;border-radius:16px;background:#19222e}#styleEStudio h2{font-size:18px;margin:0 0 18px}#styleEStudio label{display:block;margin:14px 0 6px;color:#cbd5e1;font-size:14px}#styleEStudio input,#styleEStudio select{width:100%;padding:10px;border:1px solid #526071;border-radius:7px;background:#101720;color:white;font:inherit}#styleEStudio input[type=color]{height:42px;padding:4px}#styleEStudio input[type=range]{padding:0}#styleEStudio .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}#styleEStudio button{cursor:pointer;border:0;border-radius:8px;padding:12px 18px;background:#edb675;color:#151b23;font-weight:bold;font-size:15px}#styleEStudio button.secondary{background:#354457;color:white}#styleEStudio .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}#styleEStudio .hint{font-size:13px;line-height:1.5;color:#b5c1ce}#styleEStudio .preview{align-self:start;position:sticky;top:20px;text-align:center}#styleEStudio .preview img{height:min(72vh,750px);max-width:100%;box-shadow:0 12px 35px #0008}#styleEStudio .preview p{color:#bac6d4;font-size:14px}#styleEStudio #status{min-height:24px;line-height:1.5;color:#c3e8ca}#styleEStudio #status.error{color:#ffada5}#styleEStudio details{border-top:1px solid #35404e;padding-top:18px}#styleEStudio summary{cursor:pointer;font-weight:bold}#styleEStudio button:focus-visible,#styleEStudio a:focus-visible{outline:3px solid white;outline-offset:3px}@media(max-width:720px){#styleEStudio main{grid-template-columns:1fr;padding:16px}#styleEStudio .preview{position:static;grid-row:1}#styleEStudio .preview img{height:450px}#styleEStudio header{padding:20px}#styleEStudio .controls{gap:14px}}
+#styleEStudio [hidden]{display:none!important}#styleEStudio .preview img{width:100%;height:auto;aspect-ratio:3/2}
+#styleEStudio .preview{min-width:0}
+#styleEStudio .preview .actions{justify-content:center}
+#styleEStudio #e_status{min-height:22px;color:#b7e4d4}
+#styleEStudio #e_status.error{color:#ffada5}
+#styleEStudio button:disabled{opacity:.55}
+@media(max-width:720px){.design-layout-switch button{flex:1 1 145px}}
+</style>
+<div id="styleEStudio" role="tabpanel" aria-labelledby="styleELayoutTab" hidden>
+<main>
+<div class="controls">
+<section><div id="e_customText"><h2>Style E event panel</h2><p class="hint">Customize the upper-right panel. The first pose fills the large frame and the next three run across the bottom.</p>
+<label for="e_event_name">Event name or headline</label><input id="e_event_name" maxlength="160">
+<label for="e_event_size">Headline size</label><input id="e_event_size" type="range" min="12" max="90">
+<label for="e_subtitle">Subtitle, date or message</label><input id="e_subtitle" maxlength="160">
+<label for="e_subtitle_size">Subtitle size</label><input id="e_subtitle_size" type="range" min="12" max="90">
+<label for="e_bottom_text">Bottom line / sponsor</label><input id="e_bottom_text" maxlength="160">
+<label for="e_bottom_size">Bottom line size</label><input id="e_bottom_size" type="range" min="12" max="90">
+<label for="e_text_color">Text color</label><input id="e_text_color" type="color">
+</div><h2>Print background</h2>
+<label for="e_background_style">Background style</label><select id="e_background_style"><option value="star-ng-pasko-bleed">Star ng Pasko · Borderless · 19.12.26</option><option value="star-ng-pasko">Star ng Pasko · Original · 19.12.26</option><option value="solid">Solid color</option><option value="gradient">Gradient</option></select>
+<div id="e_stripSolidControls"><label for="e_background_color">Background color</label><input id="e_background_color" type="color"></div>
+<div id="e_stripGradientControls" hidden>
+<div class="row"><div><label for="e_gradient_start">Gradient start</label><input id="e_gradient_start" type="color"></div><div><label for="e_gradient_end">Gradient end</label><input id="e_gradient_end" type="color"></div></div>
+<label for="e_gradient_direction">Gradient direction</label><select id="e_gradient_direction"><option value="horizontal">Horizontal · left to right</option><option value="vertical">Vertical · top to bottom</option><option value="diagonal">Diagonal · top left to bottom right</option></select>
+</div>
+<p class="hint">Star ng Pasko includes the logos, lettering and date. Choose a solid color or gradient to customize the event panel.</p>
+</section>
+<section id="e_customArt"><h2>Logo or panel artwork</h2><p class="hint">Upload a transparent logo or a complete panel design. For an exact fit, use a 750 × 660 image. Clear the text fields if your artwork already includes text.</p>
+<label for="e_artwork">PNG or JPG image</label><input id="e_artwork" type="file" accept="image/png,image/jpeg">
+<label for="e_artwork_fit">Artwork placement</label><select id="e_artwork_fit"><option value="contain">Fit inside panel (keep the whole image)</option><option value="cover">Fill panel (crop edges to fit)</option></select>
+<div class="actions"><button id="e_uploadButton"  disabled>Preview artwork</button><button id="e_removeButton" class="secondary"  disabled>Remove artwork</button></div><p class="hint">Artwork changes are included when you save Style E.</p>
+</section>
+</div>
+<div class="preview">
+<h2>Style E · 6×4 landscape</h2>
+<img id="e_preview" src="/layout-preview/style-e" alt="Four sample photos with your live Style E event panel">
+<p>1800 × 1200 pixels · 300 dpi</p>
+<div class="actions">
+<button type="button" id="e_save" disabled>Save Style E</button>
+<button type="button" class="secondary" id="e_revert" disabled>Revert changes</button>
+</div>
+<p id="e_status" role="status" aria-live="polite">Loading design…</p>
+</div>
+</main>
+</div>
+<script>
+(() => {
+    const el = name => document.getElementById("e_" + name);
+    const fields = [...document.querySelectorAll("#styleEStudio input:not([type=file]), #styleEStudio select")];
+    let saved, art = "", timer, sequence = 0, currentUrl, dirty = false;
+    const status = (text, error=false) => {
+        el("status").textContent = text;
+        el("status").classList.toggle("error", error);
+    };
+    function draft() {
+        const data = {artwork: art};
+        for (const field of fields) data[field.id.slice(2)] = field.type === "range" ? Number(field.value) : field.value;
+        return data;
+    }
+    async function request(path, data) {
+        const response = await fetch(path, data ? {
+            method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)
+        } : {cache: "no-store"});
+        if (!response.ok) throw Error((await response.json()).message || "Could not update Style E.");
+        return response;
+    }
+    async function preview(id) {
+        try {
+            const response = await request("/style-e-preview", draft());
+            const blob = await response.blob();
+            if (id !== sequence) return;
+            if (currentUrl) URL.revokeObjectURL(currentUrl);
+            currentUrl = URL.createObjectURL(blob);
+            el("preview").src = currentUrl;
+        } catch (error) { if (id === sequence) status(error.message, true); }
+    }
+    function update() {
+        el("stripSolidControls").hidden = el("background_style").value !== "solid";
+        el("stripGradientControls").hidden = el("background_style").value !== "gradient";
+        el("customText").hidden = el("customArt").hidden = el("background_style").value.startsWith("star-ng-pasko");
+        el("removeButton").disabled = !art;
+        dirty = Object.entries(draft()).some(([key,value]) => saved[key] !== value);
+        el("revert").disabled = !dirty;
+        status(dirty ? "Unsaved changes" : "Showing saved design");
+        clearTimeout(timer);
+        const id = ++sequence;
+        timer = setTimeout(() => preview(id), 220);
+    }
+    function restore() {
+        for (const field of fields) field.value = saved[field.id.slice(2)];
+        art = saved.artwork;
+        el("artwork").value = "";
+        update();
+    }
+    el("revert").onclick = restore;
+    el("removeButton").onclick = () => { art = ""; el("artwork").value = ""; update(); };
+    el("uploadButton").onclick = async () => {
+        const file = el("artwork").files[0];
+        if (!file || !["image/jpeg","image/png"].includes(file.type)) return status("Choose a PNG or JPG first.", true);
+        try {
+            const image = await createImageBitmap(file);
+            const scale = Math.min(1, 900 / Math.max(image.width, image.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+            image.close();
+            art = canvas.toDataURL("image/png");
+            update();
+        } catch { status("Could not read that image.", true); }
+    };
+    el("save").onclick = async () => {
+        el("save").disabled = true;
+        const data = draft();
+        try {
+            await request("/style-e-design", data);
+            saved = data;
+            update();
+            document.querySelector("#styleELayoutTab img").src = "/layout-preview/style-e?t=" + Date.now();
+            if (!dirty) status("Style E saved for the booth.");
+        } catch (error) { status(error.message, true); }
+        finally { el("save").disabled = false; }
+    };
+    window.addEventListener("beforeunload", event => {
+        if (dirty) { event.preventDefault(); event.returnValue = ""; }
+    });
+    async function load() {
+        try {
+            saved = (await (await request("/style-e-design")).json()).settings;
+            restore();
+            fields.forEach(field => field.addEventListener("input", update));
+            el("save").disabled = el("uploadButton").disabled = false;
+        } catch (error) { status(error.message, true); }
+    }
+    load();
+})();
+</script>
+{% endraw %}

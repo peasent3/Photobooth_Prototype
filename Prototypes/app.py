@@ -48,6 +48,7 @@ session_photos = []
 
 latest_collage = None
 session_layout = "4x6"
+session_caption = ("", "")
 session_qr_enabled = True
 latest_layout = "4x6"
 
@@ -1537,13 +1538,14 @@ def liveview():
     methods=["POST"]
 )
 def start_session():
-    global session_layout, session_qr_enabled, latest_collage
+    global session_layout, session_qr_enabled, latest_collage, session_caption
     data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict) or data.get("layout", "4x6") not in ("4x6", "2x6"):
+    if not isinstance(data, dict) or data.get("layout", "4x6") not in ("4x6", "2x6", "style-e"):
         return jsonify(success=False, message="Choose a valid layout."), 400
     qr_enabled = data.get("qr_enabled", True)
     if not isinstance(qr_enabled, bool):
         return jsonify(success=False, message="QR sharing must be true or false."), 400
+    session_caption = (str(data.get("title", ""))[:48], str(data.get("subtitle", ""))[:64])
     session_qr_enabled = qr_enabled
     session_layout = data.get("layout", "4x6")
     latest_collage = None
@@ -1651,17 +1653,18 @@ def make_collage_route():
     global session_active
 
     # --------------------------------------------------------
-    # REQUIRE EXACTLY THREE SESSION PHOTOS
+    # CHECK THE SELECTED LAYOUT
     # --------------------------------------------------------
 
-    if len(session_photos) != 3:
+    required = 4 if session_layout == "style-e" else 3
+    if len(session_photos) != required:
 
         return jsonify({
 
             "success": False,
 
             "message":
-                "Need exactly 3 photos."
+                f"Need exactly {required} photos."
 
         }), 400
 
@@ -1674,7 +1677,7 @@ def make_collage_route():
         photos = list(session_photos)
         layout = session_layout
         qr_enabled = session_qr_enabled
-        latest_collage = Path(make_collage(photos, layout=layout))
+        latest_collage = Path(make_collage(photos, layout=layout, title=session_caption[0], subtitle=session_caption[1]))
         latest_layout = layout
         session_active = False
         latest_cloud_session = None
@@ -1920,7 +1923,7 @@ def print_collage():
         printer_name = printer_settings()["4x6"]
         if not printer_name:
             raise RuntimeError("Choose a 4x6 printer queue in the Strip Design Studio.")
-        print_file(latest_collage, printer_name=printer_name)
+        print_file(latest_collage, printer_name=printer_name, layout=latest_layout)
 
         return jsonify({
 

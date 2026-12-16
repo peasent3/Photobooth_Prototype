@@ -562,20 +562,44 @@ let selectedLayout = "4x6";
 let completedLayout = "4x6";
 let layoutReturnFocus = null;
 
+const poseCount = () => selectedLayout === "style-e" ? 4 : 3;
+let styleETimer;
+let styleEEditable = false;
+function styleECaption() {
+    return {title: $("styleETitle").value, subtitle: $("styleESubtitle").value};
+}
+function previewStyleE() {
+    clearTimeout(styleETimer);
+    styleETimer = setTimeout(() => {
+        $("styleEPreview").src = "/layout-preview/style-e?" + new URLSearchParams(styleECaption());
+    }, 200);
+}
+
 function chooseLayout(layout) {
     selectedLayout = layout;
-    $("selectedLayoutLabel").textContent = layout === "2x6" ? "2×6 Photo Strip" : "4×6 Collage";
+    $("step4").hidden = layout !== "style-e";
+    $("styleECaption").hidden = layout !== "style-e" || !styleEEditable;
+    photoCount = 0;
+    resetPhotoSteps();
+    updatePhotoCount();
+    $("selectedLayoutLabel").textContent = layout === "style-e" ? "Style E · 6×4" : layout === "2x6" ? "2×6 Photo Strip" : "4×6 Collage";
     document.querySelectorAll(".layout-card").forEach(card => {
         const selected = card.dataset.layout === layout;
         card.classList.toggle("selected", selected);
         card.setAttribute("aria-pressed", String(selected));
     });
-    $("confirmLayoutButton").textContent = `Start ${layout === "2x6" ? "2×6" : "4×6"} Session`;
+    $("confirmLayoutButton").textContent = `Start ${layout === "style-e" ? "Style E" : layout === "2x6" ? "2×6" : "4×6"} Session`;
 }
 
 function openLayoutChooser() {
     if (automationRunning) return;
     layoutReturnFocus = document.activeElement;
+    fetch("/style-e-caption-mode", {cache: "no-store"})
+        .then(response => response.json())
+        .then(({editable}) => {
+            styleEEditable = editable;
+            $("styleECaption").hidden = selectedLayout !== "style-e" || !editable;
+        }).catch(() => { $("styleECaption").hidden = true; });
     document.querySelectorAll(".layout-card img").forEach(img => {
         if (img.closest(".layout-card").dataset.layout === "2x6") {
             img.onerror = () => {
@@ -583,6 +607,7 @@ function openLayoutChooser() {
                 img.src = "/static/pasko-strip-preview.png";
             };
         }
+        if (img.id === "styleEPreview") return previewStyleE();
         img.src = `/layout-preview/${img.closest(".layout-card").dataset.layout}?t=${Date.now()}`;
     });
     $("layoutChooser").hidden = false;
@@ -684,7 +709,7 @@ async function startSession() {
                 {
                     method: "POST",
                     headers: {"Content-Type": "application/json"},
-                    body: JSON.stringify({layout: selectedLayout, qr_enabled: $("qrEnabled").checked})
+                    body: JSON.stringify({...styleECaption(), layout: selectedLayout, qr_enabled: $("qrEnabled").checked})
                 }
             );
 
@@ -716,7 +741,7 @@ async function startSession() {
         );
 
 
-        setBeanMessage("Three photos! Get ready!"
+        setBeanMessage(poseCount() === 4 ? "Four photos! Get ready!" : "Three photos! Get ready!"
         );
 
 
@@ -727,7 +752,7 @@ async function startSession() {
 
         for (
             let number = 1;
-            number <= 3;
+            number <= poseCount();
             number++
         ) {
 
@@ -736,14 +761,14 @@ async function startSession() {
             );
 
 
-            if (number < 3) {
+            if (number < poseCount()) {
 
                 showMessage(
                     "Get ready for the next photo..."
                 );
 
 
-                setBeanMessage(number === 1
+                setBeanMessage(number < poseCount() - 1
                         ? "Nice! Try another pose!"
                         : "Great! One last photo!"
 
@@ -1073,7 +1098,7 @@ function updatePhotoCount() {
     if ($("photoCount")) {
 
         $("photoCount").textContent =
-            `${photoCount} / 3`;
+            `${photoCount} / ${poseCount()}`;
 
     }
 
@@ -1088,7 +1113,7 @@ function resetPhotoSteps() {
 
     for (
         let number = 1;
-        number <= 3;
+        number <= poseCount();
         number++
     ) {
 
@@ -1332,7 +1357,7 @@ async function createCollageAutomatically() {
 
     completedLayout = data.layout || selectedLayout;
     printButton.textContent = completedLayout === "2x6" ? "🖨️ Print 2 Strips" : "🖨️ Print Collage";
-    document.querySelector(".collage-title").textContent = completedLayout === "2x6" ? "Your Photo Strip" : "Your Photo Booth Collage";
+    document.querySelector(".collage-title").textContent = completedLayout === "style-e" ? "Your Style E Collage" : completedLayout === "2x6" ? "Your Photo Strip" : "Your Photo Booth Collage";
     setBoothPhase(
         "complete"
     );

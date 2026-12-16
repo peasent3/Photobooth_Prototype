@@ -93,7 +93,7 @@ def printer_exists(printer_name=None):
 # PRINT IMAGE
 # ============================================================
 
-def print_file(image_path, printer_name=None):
+def print_file(image_path, printer_name=None, *, layout=None):
     printer_name = printer_name or PRINTER_NAME
 
     image_path = os.path.abspath(str(image_path))
@@ -264,6 +264,18 @@ def print_file(image_path, printer_name=None):
 
         x += PRINT_OFFSET_X
         y += PRINT_OFFSET_Y
+
+        # DS620 landscape 6x4 proof had a thinner left border.
+        if (layout == "style-e" and printer_name == "DP-DS620"
+                and (printable_width, printable_height) == (1844, 1240)
+                and image.size == (1800, 1200)):
+            if image.info.get("comment") == b"PhotoBean-Star-ng-Pasko-full-bleed":
+                # Cover every device pixel even after the 10 px centre correction.
+                new_width, new_height = 1872, 1248
+                x = (printable_width - new_width) // 2
+                y = (printable_height - new_height) // 2
+            x += 10  # about 0.85 mm at 300 dpi, within the bleed
+            print("Style E DS620 horizontal correction +10 px")
 
         # ----------------------------------------------------
         # Display final position

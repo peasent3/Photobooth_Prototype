@@ -1826,3 +1826,18 @@ header {
 .layout-actions button { border: 0; padding: 14px 24px; border-radius: 10px; font-size: 16px; font-weight: 700; background: #e9ae70; color: #171d25; cursor: pointer; }
 .layout-actions button:last-child { background: #35404e; color: white; }
 @media(max-width: 520px) { .layout-dialog { padding: 16px; } .layout-options { gap: 8px; } .layout-card { padding: 9px; } .layout-card strong { font-size: 16px; } .layout-actions button { padding: 12px; } }
+
+.layout-dialog { width: min(1060px, 100%); }
+.layout-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.layout-card, .layout-image { min-width: 0; }
+.photo-progress { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.photo-step[hidden] { display: none; }
+#styleECaption:not([hidden]) { display: flex; flex-wrap: wrap; gap: 12px; text-align: left; margin: 18px 0; }
+#styleECaption label { flex: 1 1 210px; font-size: 14px; }
+#styleECaption input { box-sizing: border-box; display: block; width: 100%; margin-top: 6px; padding: 12px; background: #11171e; color: white; border: 1px solid #647080; border-radius: 8px; font-size: 16px; }
+@media(max-width: 680px) {
+  .layout-options { grid-template-columns: 1fr; }
+  .layout-card { display: grid; grid-template-columns: 38% 1fr; text-align: left; }
+  .layout-image { grid-row: span 2; height: 88px; }
+  .layout-card strong { padding-right: 24px; }
+}

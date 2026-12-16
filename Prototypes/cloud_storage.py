@@ -303,7 +303,7 @@ def upload_session(
 
     Expected:
 
-        3 original photos
+        3 or 4 original photos
         1 completed collage
 
     R2 structure:
@@ -329,11 +329,11 @@ def upload_session(
     # Validate photo count
     # --------------------------------------------------------
 
-    if len(photo_paths) != 3:
+    if len(photo_paths) not in (3, 4):
 
         raise ValueError(
             "PhotoBean sessions require "
-            "exactly 3 photos."
+            "three or four photos."
         )
 
 
@@ -380,7 +380,7 @@ def upload_session(
 
 
     # --------------------------------------------------------
-    # Make sure all three paths are unique
+    # Make sure all photo paths are unique
     # --------------------------------------------------------
 
     unique_photo_paths = {
@@ -391,12 +391,12 @@ def upload_session(
     }
 
 
-    if len(unique_photo_paths) != 3:
+    if len(unique_photo_paths) != len(photos):
 
         raise ValueError(
             "The session contains duplicate "
             "photo paths. PhotoBean requires "
-            "3 different photos."
+            "different photos."
         )
 
 

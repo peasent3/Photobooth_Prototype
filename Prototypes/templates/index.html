@@ -16,7 +16,7 @@
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/main.css') }}"
+        href="{{ url_for('static', filename='css/main.css') }}?style-e=1"
     >
 
 </head>
@@ -172,7 +172,7 @@
 
     <p class="control-description">
         Choose a layout and the booth will automatically capture
-        three photos and create your collage.
+        three or four photos for your print.
     </p>
 
 
@@ -227,6 +227,9 @@
         </div>
 
 
+        <div class="photo-step" id="step4" hidden>
+            <div class="photo-step-number">4</div><div>Ready</div>
+        </div>
     </div>
 
 
@@ -544,14 +547,14 @@
 ========================================================= -->
 
 <script
-    src="{{ url_for('static', filename='js/main.js') }}"
+    src="{{ url_for('static', filename='js/main.js') }}?style-e=2"
 ></script>
 
 
 <div id="layoutChooser" class="layout-chooser" role="dialog" aria-modal="true" aria-labelledby="layoutChooserTitle" hidden>
     <div class="layout-dialog">
         <h2 id="layoutChooserTitle">Choose your photo layout</h2>
-        <p>Three photos. Two ways to remember the moment.</p>
+        <p>Choose three poses or feature your first shot with Style E.</p>
         <div class="layout-options" role="group" aria-label="Photo layouts">
             <button type="button" class="layout-card selected" data-layout="4x6" aria-pressed="true" onclick="chooseLayout('4x6')">
                 <span class="layout-image"><img alt="4 by 6 collage: three photos and an event design panel"></span>
@@ -561,8 +564,16 @@
                 <span class="layout-image"><img alt="2 by 6 strip: three stacked photos with a custom event footer"></span>
                 <strong>2×6 Photo Strip</strong><span>Two matching strips · custom footer</span><span class="layout-check" aria-hidden="true">✓</span>
             </button>
+            <button type="button" class="layout-card" data-layout="style-e" aria-pressed="false" onclick="chooseLayout('style-e')">
+                <span class="layout-image"><img id="styleEPreview" alt="One large photo beside the event title and three photos beneath"></span>
+                <strong>Style E · 6×4</strong><span>Four poses · first photo featured</span><span class="layout-check" aria-hidden="true">✓</span>
+            </button>
         </div>
-        <p class="layout-note">Sample photos · your saved event design</p>
+        <div id="styleECaption" hidden>
+            <label>Event title<input id="styleETitle" maxlength="48" placeholder="Event name" oninput="previewStyleE()"></label>
+            <label>Subtitle<input id="styleESubtitle" maxlength="64" placeholder="Date or message" oninput="previewStyleE()"></label>
+        </div>
+        <p class="layout-note">Previews use sample photos</p>
         <label class="qr-choice"><input type="checkbox" id="qrEnabled" checked>
             Upload photos and collage for a QR gallery
         </label>

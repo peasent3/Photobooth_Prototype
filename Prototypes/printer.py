@@ -93,6 +93,28 @@ def printer_exists(printer_name=None):
 # PRINT IMAGE
 # ============================================================
 
+def ds620_style_e_sheet(image):
+    """Keep the 300 dpi collage intact and extend only its outer artwork into the trim."""
+    sheet = Image.new("RGB", (1844, 1240))
+    left, top = 32, 20  # Center plus the calibrated 10 px horizontal correction.
+    right, bottom = left + image.width, top + image.height
+    sheet.paste(image, (left, top))
+    # Sample a narrow band so the extension never duplicates photo content.
+    for box, x, width in (
+        ((0, 0, 8, image.height), 0, left),
+        ((image.width - 8, 0, image.width, image.height), right, sheet.width - right),
+    ):
+        band = image.crop(box).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        sheet.paste(band.resize((width, image.height)), (x, top))
+    for box, y in (
+        ((0, top, sheet.width, top + 8), 0),
+        ((0, bottom - 8, sheet.width, bottom), bottom),
+    ):
+        band = sheet.crop(box).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        sheet.paste(band.resize((sheet.width, top)), (0, y))
+    return sheet
+
+
 def print_file(image_path, printer_name=None, *, layout=None):
     printer_name = printer_name or PRINTER_NAME
 
@@ -270,11 +292,11 @@ def print_file(image_path, printer_name=None, *, layout=None):
                 and (printable_width, printable_height) == (1844, 1240)
                 and image.size == (1800, 1200)):
             if image.info.get("comment") == b"PhotoBean-Star-ng-Pasko-full-bleed":
-                # Cover every device pixel even after the 10 px centre correction.
-                new_width, new_height = 1872, 1248
-                x = (printable_width - new_width) // 2
-                y = (printable_height - new_height) // 2
-            x += 10  # about 0.85 mm at 300 dpi, within the bleed
+                image_to_print = ds620_style_e_sheet(image)
+                new_width, new_height = image_to_print.size
+                x = y = 0
+            else:
+                x += 10
             print("Style E DS620 horizontal correction +10 px")
 
         # ----------------------------------------------------

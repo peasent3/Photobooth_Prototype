@@ -286,6 +286,7 @@ function showMessage(
 
     messageElement.className =
         "message " + type;
+    $("connectionMessage").textContent = message;
 
 }
 
@@ -400,7 +401,7 @@ async function connectCamera() {
 
 
         showMessage(
-            "Camera ready. Press Start Photo Session.",
+            "Camera ready. Press Start session.",
             "success"
         );
 
@@ -558,8 +559,8 @@ async function disconnectCamera() {
    START PHOTO SESSION
 ============================================================ */
 
-let selectedLayout = "4x6";
-let completedLayout = "4x6";
+let selectedLayout = "style-e";
+let completedLayout = selectedLayout;
 let layoutReturnFocus = null;
 
 const poseCount = () => selectedLayout === "style-e" ? 4 : 3;
@@ -600,6 +601,7 @@ function openLayoutChooser() {
             styleEEditable = editable;
             $("styleECaption").hidden = selectedLayout !== "style-e" || !editable;
         }).catch(() => { $("styleECaption").hidden = true; });
+    const previewTime = Date.now();
     document.querySelectorAll(".layout-card img").forEach(img => {
         if (img.closest(".layout-card").dataset.layout === "2x6") {
             img.onerror = () => {
@@ -608,7 +610,7 @@ function openLayoutChooser() {
             };
         }
         if (img.id === "styleEPreview") return previewStyleE();
-        img.src = `/layout-preview/${img.closest(".layout-card").dataset.layout}?t=${Date.now()}`;
+        img.src = `/layout-preview/${img.closest(".layout-card").dataset.layout}?t=${previewTime}`;
     });
     $("layoutChooser").hidden = false;
     document.querySelector(".layout-card.selected").focus();
@@ -621,12 +623,16 @@ function closeLayoutChooser() {
 
 function beginSelectedLayout() {
     closeLayoutChooser();
+    if (!cameraConnected) {
+        $("cameraDialog").showModal();
+        return;
+    }
     startSession();
 }
 
 document.addEventListener("keydown", event => {
     const dialog = $("layoutChooser");
-    if (!dialog || dialog.hidden) return;
+    if (!dialog || dialog.hidden || document.querySelector("dialog[open]")) return;
     if (event.key === "Escape") closeLayoutChooser();
     if (event.key === "Tab") {
         const buttons = Array.from(dialog.querySelectorAll("button"));
@@ -799,11 +805,6 @@ async function startSession() {
 
 
         setBeanMessage("Great shots! I'm making your collage..."
-        );
-
-
-        await sleep(
-            800
         );
 
 
@@ -1146,7 +1147,36 @@ function resetPhotoSteps() {
    CLEAR DIGITAL GALLERY
 ============================================================ */
 
+let pendingGalleryJob = null;
+
+async function waitForGallery(job) {
+    pendingGalleryJob = job;
+    $("galleryPending").classList.add("visible");
+    while (pendingGalleryJob === job) {
+        await sleep(500);
+        if (pendingGalleryJob !== job) return;
+        try {
+            const response = await fetch("/gallery-status?job=" + encodeURIComponent(job), {cache: "no-store"});
+            const status = await response.json();
+            if (pendingGalleryJob !== job) return;
+            if (status.pending) continue;
+            if (status.available && status.gallery_url) {
+                showDigitalGallery(status.gallery_url);
+                return;
+            }
+        } catch (error) {
+            if (pendingGalleryJob !== job) return;
+            console.warn("Gallery status unavailable", error);
+        }
+        clearDigitalGallery();
+        showDigitalGalleryUnavailable();
+        return;
+    }
+}
+
 function clearDigitalGallery() {
+    pendingGalleryJob = null;
+    $("galleryPending").classList.remove("visible");
 
     currentGalleryUrl =
         null;
@@ -1356,7 +1386,9 @@ async function createCollageAutomatically() {
 
 
     completedLayout = data.layout || selectedLayout;
-    printButton.textContent = completedLayout === "2x6" ? "🖨️ Print 2 Strips" : "🖨️ Print Collage";
+    $("printCopies").value = "1";
+    $("printQuantityLabel").textContent = completedLayout === "2x6" ? "Strip pairs" : "Copies";
+    updatePrintButton();
     document.querySelector(".collage-title").textContent = completedLayout === "style-e" ? "Your Style E Collage" : completedLayout === "2x6" ? "Your Photo Strip" : "Your Photo Booth Collage";
     setBoothPhase(
         "complete"
@@ -1391,45 +1423,15 @@ async function createCollageAutomatically() {
         "block";
 
 
-    /*
-        DIGITAL GALLERY
-
-        app.py returns:
-
-        cloud_available
-        gallery_url
-        session_id
-    */
-
-    if (data.qr_enabled === false) {
-        clearDigitalGallery();
-    } else if (
-        data.cloud_available
-        && data.gallery_url
-    ) {
-
-        showDigitalGallery(
-            data.gallery_url
-        );
-
-
-        console.log(
-            "PhotoBean gallery:",
-            data.gallery_url
-        );
-
-    }
-
-    else {
-
-        showDigitalGalleryUnavailable();
-
-
-        console.warn(
-            "PhotoBean digital gallery unavailable.",
-            data.cloud_error || ""
-        );
-
+    clearDigitalGallery();
+    if (data.qr_enabled !== false) {
+        if (data.gallery_job) {
+            waitForGallery(data.gallery_job);
+        } else if (data.cloud_available && data.gallery_url) {
+            showDigitalGallery(data.gallery_url);
+        } else {
+            showDigitalGalleryUnavailable();
+        }
     }
 
 
@@ -1624,86 +1626,47 @@ function returnToMenu() {
    PRINT COLLAGE
 ============================================================ */
 
+function updatePrintButton() {
+    const input = $("printCopies");
+    const copies = input.valueAsNumber;
+    printButton.disabled = input.disabled || !input.validity.valid;
+    if (!input.validity.valid) {
+        printButton.textContent = "Print";
+    } else if (completedLayout === "2x6") {
+        printButton.textContent = `Print ${copies * 2} strips`;
+    } else {
+        printButton.textContent = copies === 1 ? "Print collage" : `Print ${copies} copies`;
+    }
+}
+
 async function printCollage() {
+    const input = $("printCopies");
+    if (input.disabled || !input.reportValidity()) return;
 
-    printButton.disabled =
-        true;
-
-
-    showMessage(
-        "Sending collage to printer..."
-    );
-
-
-    setBeanMessage("Printing your collage..."
-    );
-
-
+    const copies = input.valueAsNumber;
+    input.disabled = true;
+    printButton.disabled = true;
+    showMessage("Sending to printer...");
     try {
-
-        const response =
-            await fetch(
-                "/print-collage",
-                {
-                    method: "POST"
-                }
-            );
-
-
-        const data =
-            await response.json();
-
-
-        if (
-            !response.ok
-            || !data.success
-        ) {
-
-            throw new Error(
-                data.message
-                || "Print failed."
-            );
-
+        const response = await fetch("/print-collage", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({copies})
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Print failed.");
         }
-
-
-        showMessage(
-            "Print job sent successfully.",
-            "success"
-        );
-
-
-        setStatus(
-            "Collage printed"
-        );
-
-
-        setBeanMessage("Printed! Thanks for visiting! 🎉"
-        );
-
+        showMessage(data.message, "success");
+        setStatus("Print queued");
+        setBeanMessage(data.message);
+    } catch (error) {
+        showMessage(error.message, "error");
+        showBeanError(error.message);
+    } finally {
+        input.disabled = false;
+        updatePrintButton();
     }
-
-    catch (error) {
-
-        showMessage(
-            error.message,
-            "error"
-        );
-
-
-        showBeanError(
-            "I couldn't print the collage."
-        );
-
-    }
-
-    finally {
-
-        printButton.disabled =
-            false;
-
-    }
-
 }
 
 
@@ -1812,12 +1775,15 @@ document.addEventListener(
         );
 
 
-        resetPhotoSteps();
-
-
-        updatePhotoCount();
-
-
+        $("qrEnabled").checked = false;
+        $("cameraQR").checked = false;
+        for (const toggle of [$("cameraQR"), $("qrEnabled")]) {
+            toggle.onchange = () => {
+                $("cameraQR").checked = $("qrEnabled").checked = toggle.checked;
+                $("qrState").textContent = toggle.checked ? "on" : "off";
+            };
+        }
+        chooseLayout(selectedLayout);
         clearDigitalGallery();
 
 

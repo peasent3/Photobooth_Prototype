@@ -35,7 +35,7 @@ cd C:<NEW-PC-USER> python -m venv venv ..ps1 python -m pip install
 
 Run:
 
-pip install Flask Pillow Werkzeug libusb1 qrcode boto3
+pip install Flask Pillow Werkzeug libusb1 qrcode boto3 imageio-ffmpeg
 
 Packages: - Flask — PhotoBean website/server. - Pillow — collage and
 image processing. - Werkzeug — Flask/file-upload utilities. - libusb1 —
@@ -133,7 +133,7 @@ place Cloudflare secret/API credentials directly inside app.py.
 13. QUICK INSTALL COMMANDS
 
 cd C:<NEW-PC-USER> python -m venv venv ..ps1 python -m pip install
-–upgrade pip pip install Flask Pillow Werkzeug libusb1 qrcode boto3
+–upgrade pip pip install Flask Pillow Werkzeug libusb1 qrcode boto3 imageio-ffmpeg
 ..exe app.py
 
 PHOTO BEAN Still Motion Archives

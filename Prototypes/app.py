@@ -9,7 +9,11 @@ from flask import (
 
 import atexit
 import csv
+import shutil
 import subprocess
+import tempfile
+from threading import Lock
+from concurrent.futures import ThreadPoolExecutor
 import json
 import time
 import uuid
@@ -23,6 +27,7 @@ from printer import print_file, queue_strip_pair
 from cloud_storage import upload_session
 
 import design_config
+from tablet import Tablet
 
 
 # ============================================================
@@ -30,6 +35,7 @@ import design_config
 # ============================================================
 
 app = Flask(__name__)
+tablet = Tablet(app)
 
 # Allow large full-canvas background/design uploads (50 MB).
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
@@ -47,14 +53,45 @@ session_active = False
 session_photos = []
 
 latest_collage = None
-session_layout = "4x6"
+DEFAULT_LAYOUT = "style-e"
+session_layout = DEFAULT_LAYOUT
 session_caption = ("", "")
-session_qr_enabled = True
+session_qr_enabled = False
 latest_layout = "4x6"
+collage_lock = Lock()
+MAX_PRINT_COPIES = 99
 
 # Contains information returned by cloud_storage.py
 # after a successful upload.
 latest_cloud_session = None
+gallery_job = None
+gallery_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="gallery")
+
+
+def upload_gallery(job, photos, snapshot):
+    global latest_cloud_session, gallery_job
+    gallery = None
+    try:
+        with snapshot:
+            gallery = upload_session(photo_paths=photos, collage_path=Path(snapshot.name) / "collage.jpg")
+    except Exception as error:
+        app.logger.warning("Gallery upload failed: %s", error)
+    with collage_lock:
+        if gallery_job == job:
+            latest_cloud_session = dict(gallery, job=job) if gallery else None
+            gallery_job = None
+
+
+def queue_gallery(photos, collage):
+    snapshot = tempfile.TemporaryDirectory()
+    job = uuid.uuid4().hex
+    try:
+        shutil.copyfile(collage, Path(snapshot.name) / "collage.jpg")
+        gallery_worker.submit(upload_gallery, job, photos, snapshot)
+    except Exception:
+        snapshot.cleanup()
+        raise
+    return job
 
 
 # ============================================================
@@ -392,7 +429,7 @@ def upload_too_large(error):
 def index():
 
     return render_template(
-        "index.html"
+        "index.html", max_print_copies=MAX_PRINT_COPIES, is_tablet=not tablet.local()
     )
 
 
@@ -1517,13 +1554,16 @@ def liveview_status():
 @app.route("/liveview")
 def liveview():
     active = request.args.get("mode") == "session"
+    viewer = tablet.viewer()
 
     def generate():
 
         frame_number = 0
         last_sent = time.monotonic()
-        while True:
+        while tablet.authorized(viewer):
             result = camera.wait_for_frame(frame_number, active)
+            if not tablet.authorized(viewer):
+                return
             if result is None:
                 if not camera.liveview_running or time.monotonic() - last_sent >= 8:
                     return
@@ -1553,30 +1593,21 @@ def liveview():
 def start_session():
     global session_layout, session_qr_enabled, latest_collage, session_caption
     data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict) or data.get("layout", "4x6") not in ("4x6", "2x6", "style-e"):
+    if not isinstance(data, dict) or data.get("layout", DEFAULT_LAYOUT) not in ("4x6", "2x6", "style-e"):
         return jsonify(success=False, message="Choose a valid layout."), 400
-    qr_enabled = data.get("qr_enabled", True)
+    qr_enabled = data.get("qr_enabled", False)
     if not isinstance(qr_enabled, bool):
         return jsonify(success=False, message="QR sharing must be true or false."), 400
-    session_caption = (str(data.get("title", ""))[:48], str(data.get("subtitle", ""))[:64])
-    session_qr_enabled = qr_enabled
-    session_layout = data.get("layout", "4x6")
-    latest_collage = None
-
-    global session_active
-    global session_photos
-    global latest_cloud_session
-
-    # Start collecting the exact camera files
-    # belonging to this session.
-
-    session_active = True
-
-    session_photos = []
-
-    # Clear previous digital-gallery information.
-
-    latest_cloud_session = None
+    global session_active, session_photos, latest_cloud_session, gallery_job
+    with collage_lock:
+        session_caption = (str(data.get("title", ""))[:48], str(data.get("subtitle", ""))[:64])
+        session_qr_enabled = qr_enabled
+        session_layout = data.get("layout", DEFAULT_LAYOUT)
+        latest_collage = None
+        session_active = True
+        session_photos = []
+        latest_cloud_session = None
+        gallery_job = None
 
     return jsonify({
 
@@ -1662,7 +1693,7 @@ def take_photo():
 def make_collage_route():
 
     global latest_collage, latest_layout
-    global latest_cloud_session
+    global latest_cloud_session, gallery_job
     global session_active
 
     # --------------------------------------------------------
@@ -1687,29 +1718,27 @@ def make_collage_route():
         # CREATE LOCAL COLLAGE
         # ----------------------------------------------------
 
-        photos = list(session_photos)
-        layout = session_layout
-        qr_enabled = session_qr_enabled
-        latest_collage = Path(make_collage(photos, layout=layout, title=session_caption[0], subtitle=session_caption[1]))
-        latest_layout = layout
-        session_active = False
-        latest_cloud_session = None
-        result = {
-            "success": True,
-            "layout": layout,
-            "path": str(latest_collage),
-            "qr_enabled": qr_enabled,
-            "cloud_available": False,
-        }
-        if qr_enabled:
-            try:
-                gallery = upload_session(photo_paths=photos, collage_path=latest_collage)
-                result.update(session_id=gallery["session_id"], gallery_url=gallery["gallery_url"],
-                              cloud_available=True)
-                latest_cloud_session = gallery
-            except Exception as error:
-                app.logger.warning("Gallery upload failed: %s", error)
-                result["cloud_error"] = str(error)
+        with collage_lock:
+            photos = list(session_photos)
+            layout = session_layout
+            latest_collage = Path(make_collage(photos, layout=layout, title=session_caption[0], subtitle=session_caption[1]))
+            latest_layout = layout
+            session_active = False
+            latest_cloud_session = None
+            gallery_job = None
+            result = {
+                "success": True,
+                "layout": layout,
+                "path": str(latest_collage),
+                "qr_enabled": session_qr_enabled,
+                "cloud_available": False,
+            }
+            if session_qr_enabled:
+                try:
+                    gallery_job = queue_gallery(photos, latest_collage)
+                    result["gallery_job"] = gallery_job
+                except Exception as error:
+                    app.logger.warning("Could not queue gallery: %s", error)
         return jsonify(result)
 
     except Exception as error:
@@ -1737,36 +1766,13 @@ def make_collage_route():
 
 @app.route("/gallery-status")
 def gallery_status():
-
-    if latest_cloud_session is None:
-
-        return jsonify({
-
-            "available":
-                False,
-
-            "gallery_url":
-                None,
-
-            "session_id":
-                None
-        })
-
-    return jsonify({
-
-        "available":
-            True,
-
-        "gallery_url":
-            latest_cloud_session[
-                "gallery_url"
-            ],
-
-        "session_id":
-            latest_cloud_session[
-                "session_id"
-            ]
-    })
+    with collage_lock:
+        gallery = latest_cloud_session or {}
+        job = gallery_job
+        if request.args.get("job") and request.args["job"] != (job or gallery.get("job")):
+            return jsonify(available=False, pending=False, gallery_url=None, session_id=None)
+        return jsonify(available=bool(gallery), pending=job is not None,
+                       gallery_url=gallery.get("gallery_url"), session_id=gallery.get("session_id"))
 
 
 # ============================================================
@@ -1850,6 +1856,7 @@ def preview_last_collage():
 
         }), 404
 
+    gallery = latest_cloud_session
     response_data = {
 
         "success":
@@ -1860,17 +1867,17 @@ def preview_last_collage():
 
         "cloud_available":
             (
-                latest_cloud_session
+                gallery
                 is not None
             )
     }
 
-    if latest_cloud_session:
+    if gallery:
 
         response_data[
             "gallery_url"
         ] = (
-            latest_cloud_session[
+            gallery[
                 "gallery_url"
             ]
         )
@@ -1878,7 +1885,7 @@ def preview_last_collage():
         response_data[
             "session_id"
         ] = (
-            latest_cloud_session[
+            gallery[
                 "session_id"
             ]
         )
@@ -1898,68 +1905,44 @@ def preview_last_collage():
 )
 def print_collage():
 
-    if latest_collage is None:
+    data = request.get_json(silent=True) if request.get_data() else {}
+    if not isinstance(data, dict):
+        return jsonify(success=False, message="Expected a JSON object."), 400
+    copies = data.get("copies", 1)
+    if type(copies) is not int or not 1 <= copies <= MAX_PRINT_COPIES:
+        return jsonify(success=False, message=f"Enter a whole number from 1 to {MAX_PRINT_COPIES}."), 400
 
-        return jsonify({
-
-            "success": False,
-
-            "message":
-                "There is no collage "
-                "to print."
-
-        }), 400
-
-    if not latest_collage.exists():
-
-        return jsonify({
-
-            "success": False,
-
-            "message":
-                "The collage file could "
-                "not be found."
-
-        }), 404
-
+    queued = 0
     try:
+        with tempfile.TemporaryDirectory() as folder:
+            with collage_lock:
+                if latest_collage is None:
+                    return jsonify(success=False, message="There is no collage to print."), 400
+                if not latest_collage.is_file():
+                    return jsonify(success=False, message="The collage file could not be found."), 404
+                layout = latest_layout
+                image = Path(folder) / latest_collage.name
+                shutil.copyfile(latest_collage, image)
 
-        print(
-            "Sending collage to printer: "
-            f"{latest_collage}"
-        )
-
-        from layout_routes import printer_settings
-        if latest_layout == "2x6":
-            queue_strip_pair(latest_collage)
-            return jsonify(success=True, message="Strip pair queued for DNP Hot Folder Print.")
-        printer_name = printer_settings()["4x6"]
-        if not printer_name:
-            raise RuntimeError("Choose a 4x6 printer queue in the Strip Design Studio.")
-        print_file(latest_collage, printer_name=printer_name, layout=latest_layout)
-
-        return jsonify({
-
-            "success": True,
-
-            "message":
-                "Print job sent successfully."
-        })
-
+            if layout == "2x6":
+                for _ in range(copies):
+                    queue_strip_pair(image)
+                    queued += 1
+                message = f"Queued {copies * 2} strips."
+            else:
+                from layout_routes import printer_settings
+                printer_name = printer_settings()["4x6"]
+                if not printer_name:
+                    raise RuntimeError("Choose a 4x6 printer queue in the Strip Design Studio.")
+                for _ in range(copies):
+                    print_file(image, printer_name=printer_name, layout=layout)
+                    queued += 1
+                message = f"Queued {copies} collage print" + ("." if copies == 1 else "s.")
+        return jsonify(success=True, queued=queued, message=message)
     except Exception as error:
-
-        print(
-            f"Printing error: {error}"
-        )
-
-        return jsonify({
-
-            "success": False,
-
-            "message":
-                str(error)
-
-        }), 500
+        app.logger.warning("Print submission failed after %s copies: %s", queued, error)
+        message = f"{queued} of {copies} copies confirmed queued. Check the queue before retrying. {error}"
+        return jsonify(success=False, queued=queued, message=message), 500
 
 
 # ============================================================

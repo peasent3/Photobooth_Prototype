@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stillmotion • Pair tablet</title>
+<style>
+body{margin:0;background:#fff6eb;color:#164b77;font:18px/1.45 system-ui;min-height:100dvh;display:grid;place-items:center}
+main{width:min(82vw,460px);background:white;padding:5vmin;border-radius:30px;box-shadow:0 7px #164b77,0 20px 55px #164b7720;text-align:center}
+small{color:#af392a;letter-spacing:.16em;font-weight:800}h1{margin:.25em 0}
+input,output{display:block;font:700 1.6rem monospace;letter-spacing:.18em;margin:.6em auto;text-align:center;width:90%;padding:.4em;border:2px solid #d5e5ef;border-radius:14px;color:inherit}
+button,a{display:inline-block;font:600 1rem system-ui;padding:14px 20px;border-radius:32px;border:0;background:#164b77;color:white;cursor:pointer;text-decoration:none;margin:4px}
+a,button[value=disconnect]{color:#164b77;background:#e4eff6}
+img{display:block;margin:auto;width:min(100%,296px);image-rendering:pixelated}
+summary{cursor:pointer;font-weight:600}p{margin:.6em 0}
+</style>
+<main>
+<small>STILLMOTION PHOTOBOOTH</small>
+<h1>Pair a tablet</h1>
+{% if operator %}
+{% if paired %}<p>Tablet paired. Pairing another replaces it.</p>{% endif %}
+{% if not urls %}<p>Connect the PC to Wi-Fi and refresh this page.</p>
+{% elif code %}
+<p>On the same trusted Wi-Fi, scan with the tablet camera and tap the link.</p>
+{% for url, image in images %}
+<img src="data:image/png;base64,{{ image }}" alt="One-time tablet pairing QR code">
+{% if images|length > 1 %}<strong>{{ url }}</strong>{% endif %}
+{% endfor %}
+<p>Single use · Expires after 3 minutes</p>
+<details><summary>Pair manually</summary>
+{% for url in urls %}<p>{{ url }}</p>{% endfor %}
+<output>{{ code }}</output></details>
+<script>
+const timer = setInterval(async () => {
+    try {
+        const response = await fetch("/tablet/status", {cache:"no-store"});
+        if (!response.ok) return;
+        const state = await response.json();
+        if (!state.pending || state.expires !== {{ expires|tojson }}) {
+            clearInterval(timer);
+            location.replace("/tablet?checked=1");
+        }
+    } catch { /* Retry when the booth is available again. */ }
+}, 2000);
+</script>
+{% endif %}
+<form id="manage" method="post" action="/tablet"><p>
+{% if urls %}<button>Generate new QR</button>{% endif %}
+{% if code or paired %}<button name="action" value="disconnect">Revoke access</button>{% endif %}
+</p></form>
+{% if urls and not code and not paired and not request.args.get('checked') %}
+<script>document.getElementById("manage").submit();</script>
+{% endif %}
+<a href="/">Return to booth</a>
+{% else %}
+<p>On the PC, select Connect tablet. Scan the QR or enter the code below.</p>
+<form method="post"><label>Pairing code<input required name="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{8}" maxlength="8"></label>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<button>Open photobooth</button></form>
+<script>
+const code = new URLSearchParams(location.hash.slice(1)).get("code");
+if (code && /^\d{8}$/.test(code)) {
+    history.replaceState(null, "", "/pair");
+    const input = document.querySelector('input[name="code"]');
+    input.value = code;
+    input.form.requestSubmit();
+}
+</script>
+{% endif %}
+</main>
+</html>

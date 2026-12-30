@@ -32,7 +32,7 @@ if errorlevel 1 goto :error
 
 echo.
 echo Installing PhotoBean packages...
-"venv\Scripts\python.exe" -m pip install Flask Pillow Werkzeug libusb1 qrcode boto3
+"venv\Scripts\python.exe" -m pip install Flask Pillow Werkzeug libusb1 qrcode boto3 imageio-ffmpeg
 if errorlevel 1 goto :error
 
 echo.

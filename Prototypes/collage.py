@@ -409,14 +409,28 @@ def render_style_e(photos, title="", subtitle="", design=None):
         return render_pasko(photos)
     canvas = background(cfg)
     if cfg["background_style"] == "star-ng-pasko":
-        # Match the four rounded openings with a small bleed over the placeholder edges.
-        slots = [(60, 55, 983, 688, 15), (63, 760, 544, 394, 8),
-                 (631, 760, 544, 393, 8), (1199, 760, 544, 393, 8)]
+        # The template has baked-in photo placeholders. Restore the continuous
+        # festival artwork beneath them before placing the smaller photos.
+        with Image.open(Path(__file__).with_name("pasko_feast.png")) as source:
+            base = source.convert("RGB").resize(canvas.size, Image.Resampling.LANCZOS)
+        base.paste(base.crop((230, 100, 420, 675)), (0, 100))
+        panel = canvas.crop((1050, 0, 1800, 769))
+        from PIL import ImageFilter
+        blend = Image.new("L", panel.size, 255)
+        draw = ImageDraw.Draw(blend)
+        draw.rectangle((0, 0, 10, 768), fill=0)
+        draw.rectangle((0, 742, 749, 768), fill=0)
+        base.paste(panel, (1050, 0), blend.filter(ImageFilter.GaussianBlur(7)))
+        canvas = base
+        slots = [(51, 51, 978, 698, 16)] + [
+            (51 + i * 574, 773, 550, 376, 10) for i in range(3)
+        ]
         for photo, (x, y, w, h, radius) in zip(photos, slots):
             mask = Image.new("L", (w*3, h*3))
             ImageDraw.Draw(mask).rounded_rectangle((0, 0, w*3-1, h*3-1), radius*3, fill=255)
             canvas.paste(fit_photo(photo, (w, h), orient=True), (x, y),
                          mask.resize((w, h), Image.Resampling.LANCZOS))
+        canvas.info["comment"] = b"PhotoBean-Star-ng-Pasko-full-bleed"
         return canvas
     boxes = [(48, 48, 930, 660)] + [(48 + i * 576, 732, 552, 420) for i in range(3)]
     for photo, (x, y, w, h) in zip(photos, boxes):

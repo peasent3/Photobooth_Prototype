@@ -1,7 +1,14 @@
+import logging
+import subprocess
 import os
 import secrets
 import mimetypes
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from boto3.s3.transfer import TransferConfig
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from PIL import Image, ImageOps
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
@@ -194,10 +201,7 @@ def get_gallery_url(
 # UPLOAD ONE FILE
 # ============================================================
 
-def upload_file(
-    local_file,
-    r2_key
-):
+def upload_file(local_file, r2_key, client=None):
     """
     Upload one local file into the
     PhotoBean R2 bucket.
@@ -250,7 +254,7 @@ def upload_file(
     # Upload
     # --------------------------------------------------------
 
-    client = get_r2_client()
+    client = client or get_r2_client()
 
 
     print()
@@ -274,10 +278,8 @@ def upload_file(
 
         r2_key,
 
-        ExtraArgs={
-            "ContentType":
-                content_type
-        }
+        ExtraArgs={"ContentType": content_type},
+        Config=TransferConfig(use_threads=False),
     )
 
 
@@ -292,6 +294,30 @@ def upload_file(
 # ============================================================
 # UPLOAD COMPLETE PHOTO BEAN SESSION
 # ============================================================
+
+def create_session_video(photos, destination):
+    from imageio_ffmpeg import get_ffmpeg_exe
+
+    size = None
+    for number, path in enumerate(photos, 1):
+        with Image.open(path) as source:
+            source.draft("RGB", (960, 640))
+            frame = ImageOps.exif_transpose(source).convert("RGB")
+        if size is None:
+            frame.thumbnail((960, 960), Image.Resampling.LANCZOS)
+            size = tuple(max(2, n - n % 2) for n in frame.size)
+        frame = ImageOps.pad(frame, size, method=Image.Resampling.LANCZOS)
+        frame.save(destination.parent / f"frame_{number}.bmp")
+
+    subprocess.run([
+        get_ffmpeg_exe(), "-nostdin", "-loglevel", "error",
+        "-framerate", "5/4", "-start_number", "1", "-i", "frame_%d.bmp",
+        "-vf", "fps=25", "-c:v", "libx264", "-threads", "2",
+        "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart", destination.name,
+    ], cwd=destination.parent, check=True, timeout=20,
+       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
 
 def upload_session(
     photo_paths,
@@ -313,6 +339,8 @@ def upload_session(
             photo_1.jpg
             photo_2.jpg
             photo_3.jpg
+            photo_4.jpg (Style E)
+            animation.mp4 (optional)
 
     Returns:
 
@@ -480,39 +508,30 @@ def upload_session(
     )
 
 
-    upload_file(
-        collage_path,
-        collage_key
-    )
-
-
-    # --------------------------------------------------------
-    # Upload original photos
-    # --------------------------------------------------------
-
-    photo_keys = []
-
-
-    for index, photo in enumerate(
-        photos,
-        start=1
-    ):
-
-        photo_key = (
-            f"{prefix}/"
-            f"photo_{index}.jpg"
+    photo_keys = [f"{prefix}/photo_{index}.jpg" for index in range(1, len(photos) + 1)]
+    video_key = f"{prefix}/animation.mp4"
+    with closing(get_r2_client()) as client, TemporaryDirectory() as folder, ThreadPoolExecutor(max_workers=2) as transfers:
+        uploads = [transfers.submit(upload_file, collage_path, collage_key, client)]
+        uploads.extend(
+            transfers.submit(upload_file, photo, key, client)
+            for photo, key in zip(photos, photo_keys)
         )
-
-
-        upload_file(
-            photo,
-            photo_key
-        )
-
-
-        photo_keys.append(
-            photo_key
-        )
+        video_path = Path(folder) / "animation.mp4"
+        try:
+            create_session_video(photos, video_path)
+            video_upload = transfers.submit(upload_file, video_path, video_key, client)
+        except Exception:
+            logging.exception("Could not create the session video")
+            video_upload = None
+            video_key = None
+        for upload in uploads:
+            upload.result()
+        if video_upload is not None:
+            try:
+                video_upload.result()
+            except Exception:
+                logging.exception("Could not upload the session video")
+                video_key = None
 
 
     # --------------------------------------------------------
@@ -566,6 +585,8 @@ def upload_session(
 
         "gallery_url":
             gallery_url,
+
+        "video_key": video_key,
 
         "collage_key":
             collage_key,

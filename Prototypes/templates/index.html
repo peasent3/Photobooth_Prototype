@@ -16,10 +16,26 @@
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/main.css') }}?style-e=1"
+        href="{{ url_for('static', filename='css/main.css') }}?style-e=2"
     >
 
+    <link rel="stylesheet" href="/static/css/event-badge.css">
+    <link rel="stylesheet" href="/static/css/event-booth.css">
+    <script defer src="/static/js/event-badge.js"></script>
     <script defer src="/static/js/smart-preview.js"></script>
+    {% if not is_tablet %}
+    <link rel="stylesheet" href="/static/css/tablet-dialog.css">
+    <script type="module" src="/static/js/tablet-dialog.js"></script>
+    {% endif %}
+    {% if is_tablet %}
+    <script defer src="/static/js/tablet.js"></script>
+    <style>
+        button, a { touch-action: manipulation }
+        #cameraDialog { max-height: 86dvh; overflow-y: auto }
+        #cameraDialog button, .preview-buttons button { min-height: 48px }
+        #cameraDialog input[type=checkbox] { width: 24px; height: 24px }
+    </style>
+    {% endif %}
 </head>
 
 
@@ -57,32 +73,15 @@
 
 <header>
 
-    <div class="brand">
-
-        <div class="brand-icon">
-            📷
-        </div>
-
-        <div class="brand-text">
-
-            <h1>
-                Photobooth
-            </h1>
-
-            <p>
-                Still Motion Archives
-            </p>
-
-        </div>
-
-    </div>
+    <div class="eventLogo" role="img" aria-label="Stillmotion Photobooth"></div>
 
 
     <a
         href="/design"
+        target="_blank" rel="noopener"
         class="design-link"
     >
-        🎨 Design Studio
+        ✎ &nbsp; Design Studio
     </a>
 
 </header>
@@ -94,6 +93,7 @@
 ========================================================= -->
 
 <div class="booth-area">
+    <button type="button" class="eventCard" id="eventBadge" title="Edit event badge"></button>
 
     <div class="camera-frame">
 
@@ -109,13 +109,6 @@
 
 
         <div
-            class="camera-label"
-        >
-            SONY α7C II • LIVE
-        </div>
-
-
-        <div
             id="noCamera"
             class="no-camera"
         >
@@ -123,13 +116,13 @@
             <div
                 class="no-camera-icon"
             >
-                📷
+                <div class="eventLogo" aria-hidden="true"></div>
             </div>
 
             <div
                 class="no-camera-text"
             >
-                Camera not connected
+                Connect your camera to see the live preview
             </div>
 
         </div>
@@ -227,7 +220,7 @@
         </div>
 
 
-        <div class="photo-step" id="step4" hidden>
+        <div class="photo-step" id="step4">
             <div class="photo-step-number">4</div><div>Ready</div>
         </div>
     </div>
@@ -239,7 +232,7 @@
             class="photo-count-number"
             id="photoCount"
         >
-            0 / 3
+            0 / 4
         </div>
 
         <div class="photo-count-label">
@@ -249,19 +242,24 @@
     </div>
 
 
-    <button type="button" class="choose-layout-button" onclick="openLayoutChooser()">Choose Layout · <span id="selectedLayoutLabel">4×6 Collage</span></button>
+    <button type="button" class="choose-layout-button" onclick="openLayoutChooser()"><span id="selectedLayoutLabel">Style E · 6×4</span> ⌄</button>
 
     <button
         class="start-button"
         id="startSessionButton"
-        onclick="openLayoutChooser()"
+        onclick="startSession()"
         disabled
     >
-        📸 Start Photo Session
+        Start session →
     </button>
 
 
-    <p id="beanSpeech" role="status"></p>
+    <button class="cameraOptions" onclick="document.getElementById('cameraDialog').showModal()">Camera · QR <span id="qrState">off</span></button>
+</div>
+<p id="beanSpeech" role="status"></p>
+<dialog id="cameraDialog">
+    <h2>Camera &amp; sharing</h2>
+    <p id="connectionMessage" role="status">Connect the camera to begin.</p>
 
     <label style="display:flex;align-items:center;gap:.6rem;margin:1rem 0">
         <input id="mirrorPreview" type="checkbox" style="width:1.3rem;height:1.3rem">
@@ -288,16 +286,21 @@
     </div>
 
 
+    <label class="qr-choice"><input type="checkbox" id="cameraQR"> QR gallery with photos and MP4</label>
+    {% if is_tablet %}
+    <button type="button" class="small-button" id="tabletScreen">Full screen</button>
+    {% else %}
+    <a href="/tablet" target="_blank" rel="noopener" class="small-button" style="display:inline-block;text-decoration:none">Pair tablet</a>
+    {% endif %}
+    <button type="button" data-edit-badge>Edit event badge</button>
+    <button class="dialogDone" onclick="this.closest('dialog').close()">Done</button>
+</dialog>
     <div
         id="message"
         class="message"
     >
         Connect the camera to begin.
     </div>
-
-</div>
-
-
 
 <!-- =========================================================
      COUNTDOWN
@@ -448,6 +451,11 @@
                  DIGITAL GALLERY UNAVAILABLE
             ============================================== -->
 
+            <div id="galleryPending" class="digital-gallery-unavailable" role="status">
+                <h3>Preparing QR code…</h3>
+                <p>You can print now. Stay here to scan when it’s ready.</p>
+            </div>
+
             <div
                 id="digitalGalleryUnavailable"
                 class="digital-gallery-unavailable"
@@ -510,6 +518,13 @@
             </button>
 
 
+            <label class="print-quantity">
+                <span id="printQuantityLabel">Copies</span>
+                <input id="printCopies" type="number" inputmode="numeric" required
+                       min="1" max="{{ max_print_copies }}" step="1" value="1"
+                       oninput="updatePrintButton()">
+            </label>
+
             <button
                 id="printButton"
                 class="preview-button print-button"
@@ -542,7 +557,7 @@
 ========================================================= -->
 
 <script
-    src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"
+    async src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"
 ></script>
 
 
@@ -552,24 +567,24 @@
 ========================================================= -->
 
 <script
-    src="{{ url_for('static', filename='js/main.js') }}?style-e=2"
+    src="{{ url_for('static', filename='js/main.js') }}?event=1"
 ></script>
 
 
 <div id="layoutChooser" class="layout-chooser" role="dialog" aria-modal="true" aria-labelledby="layoutChooserTitle" hidden>
     <div class="layout-dialog">
-        <h2 id="layoutChooserTitle">Choose your photo layout</h2>
+        <h2 id="layoutChooserTitle">Session settings</h2>
         <p>Choose three poses or feature your first shot with Style E.</p>
         <div class="layout-options" role="group" aria-label="Photo layouts">
-            <button type="button" class="layout-card selected" data-layout="4x6" aria-pressed="true" onclick="chooseLayout('4x6')">
+            <button type="button" class="layout-card" data-layout="4x6" aria-pressed="false" onclick="chooseLayout('4x6')">
                 <span class="layout-image"><img alt="4 by 6 collage: three photos and an event design panel"></span>
                 <strong>4×6 Collage</strong><span>One full-size photo print</span><span class="layout-check" aria-hidden="true">✓</span>
             </button>
             <button type="button" class="layout-card" data-layout="2x6" aria-pressed="false" onclick="chooseLayout('2x6')">
-                <span class="layout-image"><img alt="2 by 6 strip: three stacked photos with a custom event footer"></span>
+                <span class="layout-image strips"><img alt="2 by 6 strip: three stacked photos with a custom event footer"><img alt="" aria-hidden="true"></span>
                 <strong>2×6 Photo Strip</strong><span>Two matching strips · custom footer</span><span class="layout-check" aria-hidden="true">✓</span>
             </button>
-            <button type="button" class="layout-card" data-layout="style-e" aria-pressed="false" onclick="chooseLayout('style-e')">
+            <button type="button" class="layout-card selected" data-layout="style-e" aria-pressed="true" onclick="chooseLayout('style-e')">
                 <span class="layout-image"><img id="styleEPreview" alt="One large photo beside the event title and three photos beneath"></span>
                 <strong>Style E · 6×4</strong><span>Four poses · first photo featured</span><span class="layout-check" aria-hidden="true">✓</span>
             </button>
@@ -579,10 +594,11 @@
             <label>Subtitle<input id="styleESubtitle" maxlength="64" placeholder="Date or message" oninput="previewStyleE()"></label>
         </div>
         <p class="layout-note">Previews use sample photos</p>
-        <label class="qr-choice"><input type="checkbox" id="qrEnabled" checked>
-            Upload photos and collage for a QR gallery
+        <label class="qr-choice"><input type="checkbox" id="qrEnabled" autocomplete="off">
+            QR gallery with photos, collage and MP4
         </label>
-        <div class="layout-actions"><button id="confirmLayoutButton" type="button" onclick="beginSelectedLayout()">Start 4×6 Session</button><button type="button" onclick="closeLayoutChooser()">Back</button></div>
+        <button type="button" data-edit-badge>Edit event badge</button>
+        <div class="layout-actions"><button id="confirmLayoutButton" type="button" onclick="beginSelectedLayout()">Start Style E Session</button><button type="button" onclick="closeLayoutChooser()">Done</button></div>
     </div>
 </div>
 </body>

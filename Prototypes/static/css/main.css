@@ -445,23 +445,9 @@ header {
 .camera-frame {
     position: relative;
 
-    width:
-        min(
-            75vw,
-            calc(75vh * 1.55)
-        );
-
-    height:
-        min(
-            75vh,
-            calc(75vw / 1.55)
-        );
-
-    max-width: 75vw;
-    max-height: 75vh;
-
-    min-width: 500px;
-    min-height: 320px;
+    --frame-height: min(75vh, 100vh - 122px);
+    width: min(75vw, var(--frame-height) * 1.5);
+    aspect-ratio: 3 / 2;
 
     background: #050608;
 
@@ -497,7 +483,8 @@ header {
 
     display: block;
 
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
 
     background: #050608;
 }
@@ -522,36 +509,6 @@ header {
             transparent 75%,
             rgba(0, 0, 0, 0.35)
         );
-}
-
-
-/* =========================================================
-   CAMERA LABEL
-========================================================= */
-
-.camera-label {
-    position: absolute;
-
-    top: 16px;
-    left: 16px;
-
-    padding: 7px 10px;
-
-    border-radius: 8px;
-
-    background:
-        rgba(0, 0, 0, 0.45);
-
-    backdrop-filter: blur(8px);
-
-    border:
-        1px solid
-        rgba(255, 255, 255, 0.10);
-
-    color:
-        rgba(255, 255, 255, 0.85);
-
-    font-size: 10px;
 }
 
 
@@ -978,17 +935,8 @@ header {
 */
 
 .booth-session-active .camera-frame {
-    width:
-        min(
-            82vw,
-            calc(82vh * 1.55)
-        );
-
-    height:
-        min(
-            82vh,
-            calc(82vw / 1.55)
-        );
+    --frame-height: min(82vh, 100vh - 122px);
+    width: min(82vw, var(--frame-height) * 1.5);
 }
 
 
@@ -1248,6 +1196,9 @@ header {
 }
 
 
+.print-quantity { display: inline-flex; align-items: center; gap: 8px; }
+.print-quantity input { width: 4.5em; padding: 8px; font: inherit; border-radius: 6px; }
+
 .print-button {
     background:
         linear-gradient(
@@ -1296,18 +1247,10 @@ header {
     }
 
 
-    .camera-frame {
+    .camera-frame,
+    .booth-session-active .camera-frame {
         width: 100%;
-
-        height: auto;
-
-        aspect-ratio: 16 / 10;
-
-        max-width: none;
-        max-height: none;
-
-        min-width: 0;
-        min-height: 0;
+        flex-shrink: 0;
     }
 
 

@@ -53,7 +53,9 @@ def validate(data):
 def background(cfg):
     if cfg["background_style"] == "star-ng-pasko":
         with Image.open(Path(__file__).with_name("star_ng_pasko_6x4.png")) as source:
-            return source.convert("RGB").resize((1800, 1200), Image.Resampling.LANCZOS)
+            return source.crop((120, 120, 5505, 3630)).convert("RGB").resize(
+                (1800, 1200), Image.Resampling.LANCZOS
+            )
     if cfg["background_style"] == "solid":
         return Image.new("RGB", (1800, 1200), cfg["background_color"])
     return strip_layout.create_strip_background(cfg).resize((1800, 1200), Image.Resampling.BILINEAR)

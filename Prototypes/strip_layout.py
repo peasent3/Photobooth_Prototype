@@ -43,7 +43,7 @@ def validate(data):
                 raise ValueError("Choose a valid color.")
             int(value[1:], 16)
             clean[key] = value
-    for key, choices in (("background_style", ("solid", "gradient", "festive", "pasko")),
+    for key, choices in (("background_style", ("solid", "gradient", "festive", "pasko", "image")),
                          ("gradient_direction", ("horizontal", "vertical", "diagonal"))):
         if key in data:
             if data[key] not in choices:
@@ -102,6 +102,9 @@ def draw_text(draw, text, y, font_path, size, color, max_lines=1, max_height=100
 
 
 def create_strip_background(cfg):
+    if cfg["background_style"] == "image":
+        with Image.open(design_config.DESIGN_FOLDER / "strip_background.png") as image:
+            return image.convert("RGB").resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
     if cfg["background_style"] in ("festive", "pasko"):
         asset = "pasko_2x6.png" if cfg["background_style"] == "pasko" else "festive_holiday_2x6.png"
         with Image.open(Path(__file__).with_name(asset)) as image:

@@ -19,6 +19,7 @@
         href="{{ url_for('static', filename='css/main.css') }}?style-e=1"
     >
 
+    <script defer src="/static/js/smart-preview.js"></script>
 </head>
 
 
@@ -98,7 +99,6 @@
 
         <img
             id="liveview"
-            src="/liveview"
             alt="Sony α7C II Live View"
         >
 
@@ -262,6 +262,11 @@
 
 
     <p id="beanSpeech" role="status"></p>
+
+    <label style="display:flex;align-items:center;gap:.6rem;margin:1rem 0">
+        <input id="mirrorPreview" type="checkbox" style="width:1.3rem;height:1.3rem">
+        Mirror live preview
+    </label>
 
     <div class="connection-buttons">
 

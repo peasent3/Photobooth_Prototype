@@ -1509,14 +1509,27 @@ def disconnect_camera():
 # LIVE VIEW
 # ============================================================
 
+@app.route("/liveview/status")
+def liveview_status():
+    return jsonify(camera.preview_status())
+
+
 @app.route("/liveview")
 def liveview():
+    active = request.args.get("mode") == "session"
 
     def generate():
 
         frame_number = 0
+        last_sent = time.monotonic()
         while True:
-            frame_number, frame = camera.wait_for_frame(frame_number)
+            result = camera.wait_for_frame(frame_number, active)
+            if result is None:
+                if not camera.liveview_running or time.monotonic() - last_sent >= 8:
+                    return
+                continue
+            frame_number, frame = result
+            last_sent = time.monotonic()
             yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
                    + str(len(frame)).encode() + b"\r\n\r\n" + frame + b"\r\n")
 
